@@ -277,6 +277,8 @@ export interface EstadoRotor {
   fallo: string;
   tieneElevacion: boolean | null;
   nombre: string;
+  /** Driver / antena que mueve la caja: «stepper», «hamlib 2» (Sea Tel), «rotctld (network)»... */
+  driver: string;
   /** La caja tiene GPS propio (red o u-blox local) y su posición está congelada por el filtro de equipo parado. */
   gps: boolean;
   fijo: boolean;
@@ -284,7 +286,7 @@ export interface EstadoRotor {
   actitud: { on: boolean; roll: number; pitch: number; yaw: number; viejo: boolean } | null;
 }
 
-const ROTOR_VACIO = (): EstadoRotor => ({ enlace: false, error: '', leido: 0, az: null, el: null, objetivoAz: null, objetivoEl: null, moviendo: null, fallo: '', tieneElevacion: null, nombre: '', gps: false, fijo: false, actitud: null });
+const ROTOR_VACIO = (): EstadoRotor => ({ enlace: false, error: '', leido: 0, az: null, el: null, objetivoAz: null, objetivoEl: null, moviendo: null, fallo: '', tieneElevacion: null, nombre: '', driver: '', gps: false, fijo: false, actitud: null });
 
 export type ModoRotor = 'rotctld' | 'caja';
 
@@ -310,6 +312,7 @@ export function aplicarEventoCaja(estado: EstadoRotor, evento: any, ahora = Date
       ...estado,
       tieneElevacion: typeof evento.hasEl === 'boolean' ? evento.hasEl : estado.tieneElevacion,
       nombre: [evento.dev, evento.name].filter(Boolean).join(' · ').slice(0, 60),
+      driver: typeof evento.drv === 'string' ? evento.drv : estado.driver,
       gps: !!gps, fijo: !!gps && evento.gps.held === true,
     };
   }

@@ -18,6 +18,8 @@ export interface DatosEquipo {
   rotor: {
     modo: 'off' | 'rotctld' | 'caja'; destino: string; pinGuardado: boolean; enlace: boolean; error: string; az: number | null; el: number | null;
     objetivoAz: number | null; objetivoEl: number | null; moviendo: boolean | null; fallo: string; tieneElevacion: boolean | null; nombre: string;
+    /** Driver / antena que mueve la caja: «stepper», «hamlib 2» (Sea Tel), «rotctld (network)»... */
+    driver: string;
     /** El rotor va en un vehículo o barco: se trabaja en acimut verdadero. */
     movil: boolean; azVerdadero: number | null; objetivoVerdadero: number | null;
     /** La caja tiene GPS propio y su posición está congelada por el filtro de equipo parado («fijo»). */
@@ -37,6 +39,15 @@ const boton = 'min-h-[44px] px-3.5 rounded-lg border border-slate-600 text-slate
 const botonActivo = 'min-h-[44px] px-3.5 rounded-lg border border-sky-500 bg-sky-950 text-slate-100 font-semibold cursor-pointer';
 const botonPrincipal = 'min-h-[44px] px-5 rounded-lg bg-sky-500 text-slate-950 font-bold cursor-pointer hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed';
 const enlaceTexto = 'text-sm font-semibold text-sky-400 underline underline-offset-2 cursor-pointer';
+
+/** Etiqueta en claro del driver que da la caja (campo `drv` del evento `info`). */
+function driverEtiqueta(drv: string): string {
+  if (!drv) return '';
+  if (drv === 'stepper') return 'Motores paso a paso';
+  if (drv.startsWith('hamlib')) return 'Hamlib (rotctld)';     // controlador comercial o antena Sea Tel por rotctld local
+  if (drv.includes('rotctld')) return 'rotctld remoto';
+  return drv;
+}
 
 export async function ordenRadio(ruta: 'equipo' | 'rotor', cuerpo: Record<string, unknown>): Promise<string> {
   try {
@@ -353,8 +364,13 @@ export function PanelRotor({ datos, admin, config, onGuardar, onCambio }: { dato
               {r!.movil && <div><div className="text-xs text-slate-400">Respecto a la proa</div><div className="font-mono text-lg text-slate-200" id="rotor-relativo">{r!.az === null ? '—' : `${Math.round(r!.az)}°`}</div></div>}
             </div>
           </div>
-          {(r!.gps || r!.actitud) && (
+          {(r!.driver || r!.gps || r!.actitud) && (
             <div className="flex flex-wrap items-center gap-2 text-xs" id="rotor-estado-caja">
+              {r!.driver && (
+                <span className="px-2 py-0.5 rounded bg-slate-600/30 text-slate-300" title="Driver / antena que mueve la caja">
+                  {driverEtiqueta(r!.driver)}
+                </span>
+              )}
               {r!.gps && (
                 <span className={`px-2 py-0.5 rounded ${r!.fijo ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`} title="GPS de la caja: con el equipo parado, la posición se congela para que el apuntado no baile con el baile del fix">
                   GPS {r!.fijo ? 'fijo (parado)' : 'en vivo'}

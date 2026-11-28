@@ -156,7 +156,7 @@ test('Hamlib: lectura de respuestas extendidas y S-meter', () => {
 
 test('rotor: eventos de la caja APRS LoRa+ Rotor', () => {
   const r = new Rotor();
-  let e = aplicarEventoCaja(r.estado, { e: 'info', hasEl: true, dev: 'APRS LoRa+ Rotor', name: 'APRS-Rotor' }, 1);
+  let e = aplicarEventoCaja(r.estado, { e: 'info', hasEl: true, dev: 'APRS LoRa+ Rotor', name: 'APRS-Rotor', drv: 'stepper' }, 1);
   e = aplicarEventoCaja(e, { e: 'pos', az: 123.4, el: 45, mv: true, f: 'OK', taz: 125, tel: 45 }, 2);
   assert.equal(e.enlace, true);
   assert.equal(e.az, 123.4);
@@ -164,6 +164,9 @@ test('rotor: eventos de la caja APRS LoRa+ Rotor', () => {
   assert.equal(e.moviendo, true);
   assert.equal(e.tieneElevacion, true);
   assert.equal(e.nombre, 'APRS LoRa+ Rotor · APRS-Rotor');
+  // Driver / antena que da la caja (stepper, hamlib N para Sea Tel...); se conserva entre eventos `pos`
+  assert.equal(e.driver, 'stepper');
+  assert.equal(aplicarEventoCaja(e, { e: 'info', drv: 'hamlib 2' }, 3).driver, 'hamlib 2');
   // Sin elevación: queda sin dato, no en cero
   assert.equal(aplicarEventoCaja(e, { e: 'pos', az: 10, mv: false, f: 'WIND' }, 3).el, null);
   assert.equal(aplicarEventoCaja(e, { e: 'pos', az: 10, mv: false, f: 'WIND' }, 3).fallo, 'WIND');

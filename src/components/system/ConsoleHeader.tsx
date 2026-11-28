@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Manuel - EA7JRS
 import React, { useState } from 'react';
 import AdminAccess from './AdminAccess';
-import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Moon, Sun, Clock, Power } from 'lucide-react';
+import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Moon, Sun, Clock, Power, Settings } from 'lucide-react';
 import { GPSDStatus, NTPSECStatus, TelemetryConfig, NucDiagnostics, NoaaSpaceAlert, PropagationData } from '../../types';
 import { getSunriseSunset } from '../../utils/suncalc';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -586,6 +586,17 @@ export default function ConsoleHeader({
         </div>
 
         {/* Master Power Switch (Encendido/Apagado de la Estación) */}
+        {/* Configuración: atajo a la pantalla de ajustes (Sistema → Configuración) */}
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent('navigate-to-tab', { detail: { tab: 'engineering' } }))}
+          className="p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border bg-slate-950/80 border-slate-800 text-slate-400 hover:text-emerald-400 hover:bg-slate-900 hover:border-emerald-500/50"
+          title="Configuración"
+          aria-label="Configuración"
+          id="btn-settings"
+        >
+          <Settings size={15} />
+        </button>
+
         <button
           onClick={() => {
             if (onUpdateConfig) {

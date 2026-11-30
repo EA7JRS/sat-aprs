@@ -62,6 +62,7 @@ import { distanciaAZonaKm } from './server/core/zona';
 import { NivelEscala, descargarClimaEspacial, escalaAEvento } from './server/fuentes/climaEspacial';
 import { descargarFocos, grupoAEvento } from './server/fuentes/incendios';
 import { AvisoMeteoAlarm, descargarMeteoAlarm, eventosMeteoAlarm } from './server/fuentes/meteoalarm';
+import { eventosTraficoDgt } from './server/fuentes/dgtTrafico';
 import { descargarCiclones, eventosCiclones } from './server/fuentes/ciclones';
 import { Sonda, descargarEurdep, eventosRadiacion, sondasCercanas } from './server/fuentes/radiacion';
 import { EstacionNavtex, FuenteEstaciones, MensajeNavtex, TEMAS_NAVTEX, MensajeNavtexRed, ajusteReceptorValido, claveNavtex, exportarNavtex, recortarNavtex, trozosNavtexN2k, estacionesDeReceptor, estacionesPorDistancia, eventoNavtex, mensajesDeReceptor, posicionParaReceptor, urlReceptorValida } from './server/radio/navtex';
@@ -348,6 +349,12 @@ let config: TelemetryConfig = {
   meteoalarmZonas: '',
   meteoalarmGravedadMinima: 'amarillo',
   meteoalarmRepetirMin: 60,
+  // Tráfico DGT: emitir los accidentes cercanos como objetos APRS (REMER). Apagado de serie (emite al aire)
+  dgtEmitEnabled: false,
+  dgtEmitSoloAccidentes: true,
+  dgtEmitRadioKm: 25,
+  dgtEmitRepetirMin: 30,
+  dgtEmitBoletin: false,
   // Ciclones tropicales del NHC a menos de este radio
   ciclonesEnabled: false,
   ciclonesRadioKm: 1000,
@@ -2731,17 +2738,39 @@ async function refreshTrafficIncidents() {
           };
         });
         addLog('SYS', 'DGT', 'LOCAL', 'OK', `Sincronizadas ${dgtIncidentsList.length} incidencias activas desde DGT eTraffic DATEX2 (RDF).`, true, 'Servicios');
+        actualizarEmisionTraficoDgt();
         return;
       }
     }
     addLog('SYS', 'DGT', 'LOCAL', 'SYNC', 'La DGT no responde o no da incidencias: sin datos de tráfico.', false, 'Sin datos');
     dgtDatosReales = false;
     dgtIncidentsList = [];
+    actualizarEmisionTraficoDgt();
   } catch (err: any) {
     addLog('SYS', 'DGT', 'LOCAL', 'FAIL', `Sin conexión con la DGT (${err.message}): sin datos de tráfico.`, false, 'Error');
     dgtDatosReales = false;
     dgtIncidentsList = [];
+    actualizarEmisionTraficoDgt();
   }
+}
+
+// Accidentes de la DGT cercanos como objetos APRS (REMER). El radio y la repetición
+// los pone la política; aquí solo se arma la lista y, si está activado, se difunde.
+let eventosDgtTraficoLista: Evento[] = [];
+function politicaDgtTrafico(): Politica {
+  return {
+    radioKm: Math.min(300, Math.max(1, Number(config.dgtEmitRadioKm ?? 25))),
+    gravedadMinima: 'info',
+    vigenciaMs: 2 * 3600_000,
+    antelacionMs: 3600_000,
+    repetirCadaMs: Math.min(720, Math.max(10, Number(config.dgtEmitRepetirMin ?? 30))) * 60_000,
+    boletin: config.dgtEmitBoletin === true,
+  };
+}
+function actualizarEmisionTraficoDgt(): void {
+  if (config.systemPower === false || config.dgtEmitEnabled !== true) { eventosDgtTraficoLista = []; return; }
+  eventosDgtTraficoLista = eventosTraficoDgt(dgtIncidentsList, { soloAccidentes: config.dgtEmitSoloAccidentes !== false });
+  difundirAvisos(eventosDgtTraficoLista, politicaDgtTrafico());
 }
 
 function parseDgtXml(xmlString: string): any[] {
@@ -5272,6 +5301,7 @@ function programarOtrasFuentes() {
     difundirAvisos(eventosEmscLista, politicaEmsc());
     difundirAvisos(eventosEffisPeligro, politicaEffisPeligro());
     difundirAvisos(eventosEffisAreas, politicaEffisAreas());
+    difundirAvisos(eventosDgtTraficoLista, politicaDgtTrafico());
   }, 60_000);
 }
 
@@ -5371,6 +5401,7 @@ function gruposDeAvisos(): Array<{ eventos: Evento[]; politica: Politica; activo
     { eventos: eventosEffisAreas, politica: politicaEffisAreas(), activo: config.effisAreasEnabled === true, grupo: 'effisAreas' },
     { eventos: eventosNavtexLista(), politica: politicaNavtex(), activo: config.navtexEnabled === true, grupo: 'navtex' },
     { eventos: eventosEgcLista(), politica: politicaEgc(), activo: config.egcEnabled === true, grupo: 'egc' },
+    { eventos: eventosDgtTraficoLista, politica: politicaDgtTrafico(), activo: config.dgtEmitEnabled === true, grupo: 'dgtTrafico' },
   ];
 }
 
@@ -7035,6 +7066,14 @@ app.post('/api/config', (req, res) => {
     if (updated.egcEnabled !== undefined) config.egcEnabled = !!updated.egcEnabled;
     if (numEn(updated.egcRadioKm, 10, 5000) !== undefined) config.egcRadioKm = Math.round(numEn(updated.egcRadioKm, 10, 5000)!);
     if (updated.egcGravedadMinima !== undefined && GRAVEDADES.includes(updated.egcGravedadMinima as Gravedad)) config.egcGravedadMinima = updated.egcGravedadMinima;
+    // Emisión de accidentes de la DGT como objetos APRS (REMER): la descarga de la DGT es aparte
+    let dgtEmitCambiado = false;
+    if (updated.dgtEmitEnabled !== undefined) { config.dgtEmitEnabled = !!updated.dgtEmitEnabled; dgtEmitCambiado = true; }
+    if (updated.dgtEmitSoloAccidentes !== undefined) { config.dgtEmitSoloAccidentes = !!updated.dgtEmitSoloAccidentes; dgtEmitCambiado = true; }
+    if (numEn(updated.dgtEmitRadioKm, 1, 300) !== undefined) { config.dgtEmitRadioKm = Math.round(numEn(updated.dgtEmitRadioKm, 1, 300)!); dgtEmitCambiado = true; }
+    if (numEn(updated.dgtEmitRepetirMin, 10, 720) !== undefined) config.dgtEmitRepetirMin = Math.round(numEn(updated.dgtEmitRepetirMin, 10, 720)!);
+    if (updated.dgtEmitBoletin !== undefined) config.dgtEmitBoletin = !!updated.dgtEmitBoletin;
+    if (dgtEmitCambiado) actualizarEmisionTraficoDgt();
     // Archivo, dirección y puerto del propio equipo: solo el administrador
     if (isAuthorizedRequest(req)) {
       if (updated.navtexPosicion !== undefined) config.navtexPosicion = !!updated.navtexPosicion;

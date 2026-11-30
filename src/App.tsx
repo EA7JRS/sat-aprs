@@ -1059,9 +1059,11 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col gap-4"
           >
-            <DgtTrafficDatabase 
-              incidents={data.dgtIncidents || []} 
-              gpsd={data.gpsd} 
+            <DgtTrafficDatabase
+              incidents={data.dgtIncidents || []}
+              gpsd={data.gpsd}
+              config={data.config}
+              onGuardar={(cambios) => handleSaveConfig(cambios as TelemetryConfig)}
             />
           </motion.div>
         ) : activeTab === 'portus' ? (

@@ -1,25 +1,66 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 import React, { useState, useMemo } from 'react';
-import { 
-  Search, AlertTriangle, ShieldCheck, MapPin, 
-  Database, Filter, Activity, Compass, Clock, 
-  ExternalLink, ArrowDownRight, ArrowUpRight, Construction, CloudFog, Navigation
+import {
+  Search, AlertTriangle, ShieldCheck, MapPin,
+  Database, Filter, Activity, Compass, Clock,
+  ExternalLink, ArrowDownRight, ArrowUpRight, Construction, CloudFog, Navigation, Radio
 } from 'lucide-react';
-import { DgtIncident, GPSDStatus } from '../../types';
+import { DgtIncident, GPSDStatus, TelemetryConfig } from '../../types';
 
 interface DgtTrafficDatabaseProps {
   incidents: DgtIncident[];
   gpsd: GPSDStatus;
+  config: TelemetryConfig;
+  onGuardar: (cambios: Partial<TelemetryConfig>) => Promise<boolean> | void;
   onRelocate?: (lat: number, lon: number) => void;
 }
 
-export default function DgtTrafficDatabase({ incidents, gpsd, onRelocate }: DgtTrafficDatabaseProps) {
+const esAccidente = (tipo: string | undefined | null) => /accidente/i.test(String(tipo ?? ''));
+
+export default function DgtTrafficDatabase({ incidents, gpsd, config, onGuardar, onRelocate }: DgtTrafficDatabaseProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'distance' | 'road' | 'type'>('distance');
   const [activeSubTab, setActiveSubTab] = useState<'list' | 'viewer'>('list');
+
+  // Emisión de accidentes cercanos como objetos APRS (REMER), sobre la fuente DGT ya integrada.
+  const [emit, setEmit] = useState(() => ({
+    dgtEmitEnabled: config.dgtEmitEnabled === true,
+    dgtEmitSoloAccidentes: config.dgtEmitSoloAccidentes !== false,
+    dgtEmitRadioKm: String(config.dgtEmitRadioKm ?? 25),
+    dgtEmitRepetirMin: String(config.dgtEmitRepetirMin ?? 30),
+    dgtEmitBoletin: config.dgtEmitBoletin === true,
+  }));
+  const [emitMsg, setEmitMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [emitOcupado, setEmitOcupado] = useState(false);
+  const ponEmit = (k: keyof typeof emit, x: string | boolean) => setEmit((a) => ({ ...a, [k]: x }));
+
+  const guardarEmision = async () => {
+    const radio = Number(String(emit.dgtEmitRadioKm).replace(',', '.'));
+    const repetir = Number(String(emit.dgtEmitRepetirMin).replace(',', '.'));
+    if (!Number.isFinite(radio) || !Number.isFinite(repetir)) { setEmitMsg({ ok: false, texto: 'El radio y la repetición tienen que ser números.' }); return; }
+    setEmitOcupado(true);
+    try {
+      const ok = await onGuardar({
+        dgtEmitEnabled: emit.dgtEmitEnabled,
+        dgtEmitSoloAccidentes: emit.dgtEmitSoloAccidentes,
+        dgtEmitRadioKm: radio,
+        dgtEmitRepetirMin: repetir,
+        dgtEmitBoletin: emit.dgtEmitBoletin,
+      });
+      setEmitMsg(ok === false ? { ok: false, texto: 'No se pudo guardar.' } : { ok: true, texto: emit.dgtEmitEnabled ? 'Emisión activa: los accidentes dentro del radio salen como objetos APRS.' : 'Emisión desactivada.' });
+    } catch { setEmitMsg({ ok: false, texto: 'Sin conexión con la consola.' }); }
+    setEmitOcupado(false);
+  };
+
+  // ¿Este incidente se está emitiendo al aire como objeto APRS?
+  const seEmite = (inc: DgtIncident) =>
+    config.dgtEmitEnabled === true &&
+    (config.dgtEmitSoloAccidentes === false || esAccidente(inc.tipo)) &&
+    typeof inc.distanciaKm === 'number' &&
+    inc.distanciaKm <= Number(config.dgtEmitRadioKm ?? 25);
 
   // Group stats for traffic metrics
   const stats = useMemo(() => {
@@ -299,6 +340,58 @@ export default function DgtTrafficDatabase({ incidents, gpsd, onRelocate }: DgtT
 
           </div>
 
+          {/* REMER: EMISIÓN DE ACCIDENTES CERCANOS COMO OBJETOS APRS */}
+          <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 shadow-lg">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="p-1.5 bg-emerald-950/30 border border-emerald-500/30 rounded-lg text-emerald-400">
+                <Radio size={14} />
+              </div>
+              <div>
+                <h3 className="font-sans font-extrabold text-sm text-slate-100 leading-tight">Emisión a la red APRS (REMER)</h3>
+                <p className="text-[11px] text-slate-400 font-sans leading-snug">Los accidentes de la DGT a menos del radio se emiten como objetos APRS. Datos oficiales de la DGT; no redistribuye TomTom, HERE, Waze ni Google.</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col lg:flex-row lg:items-end gap-3 flex-wrap">
+              <label className="flex items-center gap-2 text-xs text-slate-300 font-mono bg-slate-900 px-3 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+                <input type="checkbox" checked={emit.dgtEmitEnabled} onChange={(e) => ponEmit('dgtEmitEnabled', e.target.checked)} className="accent-emerald-500" />
+                Emitir accidentes
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-300 font-mono bg-slate-900 px-3 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+                <input type="checkbox" checked={emit.dgtEmitSoloAccidentes} onChange={(e) => ponEmit('dgtEmitSoloAccidentes', e.target.checked)} className="accent-emerald-500" />
+                Solo accidentes
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-slate-400 font-mono">
+                <span>Radio (km)</span>
+                <input type="number" min={1} max={300} value={emit.dgtEmitRadioKm} onChange={(e) => ponEmit('dgtEmitRadioKm', e.target.value)} className="w-24 bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500/50" />
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-slate-400 font-mono">
+                <span>Repetir (min)</span>
+                <input type="number" min={10} max={720} value={emit.dgtEmitRepetirMin} onChange={(e) => ponEmit('dgtEmitRepetirMin', e.target.value)} className="w-24 bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500/50" />
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-300 font-mono bg-slate-900 px-3 py-2 rounded-lg border border-slate-800 cursor-pointer select-none">
+                <input type="checkbox" checked={emit.dgtEmitBoletin} onChange={(e) => ponEmit('dgtEmitBoletin', e.target.checked)} className="accent-emerald-500" />
+                Además boletín
+              </label>
+              <button
+                type="button"
+                onClick={guardarEmision}
+                disabled={emitOcupado}
+                className="min-h-[38px] px-4 rounded-lg border border-emerald-500 bg-emerald-900/60 text-slate-50 text-xs font-bold cursor-pointer hover:bg-emerald-800 disabled:opacity-50"
+              >
+                {emitOcupado ? 'Guardando…' : 'Guardar emisión'}
+              </button>
+            </div>
+            {emitMsg && (
+              <p className={`mt-2 text-[11px] font-mono ${emitMsg.ok ? 'text-emerald-400' : 'text-red-400'}`}>{emitMsg.texto}</p>
+            )}
+            {config.dgtEmitEnabled === true && (
+              <p className="mt-2 text-[11px] font-mono text-slate-400">
+                <span className="text-emerald-400 font-bold">{filteredAndSorted.filter(seEmite).length}</span> de los mostrados se emiten ahora al aire (≤ {Number(config.dgtEmitRadioKm ?? 25)} km).
+              </p>
+            )}
+          </div>
+
           {/* EMERGENCY CIVIL LEVEL INFOGRAPHIC PANEL (Optional styling accent) */}
           <div className="bg-blue-950/15 border border-blue-800/30 p-3.5 rounded-xl text-xs text-blue-300 font-mono leading-relaxed flex flex-col md:flex-row justify-between gap-4">
             <div>
@@ -344,9 +437,16 @@ export default function DgtTrafficDatabase({ incidents, gpsd, onRelocate }: DgtT
                           </span>
                           <span className="text-slate-500">PK {inc.id.startsWith('sim') ? 'REF-SIM' : inc.id.split('_')[1] || 'N/A'}</span>
                         </div>
-                        <span className={`px-2 py-0.5 rounded font-sans font-extrabold text-[8px] uppercase border tracking-widest ${levelBadge}`}>
-                          NIVEL {inc.nivel}
-                        </span>
+                        <div className="flex items-center gap-1">
+                          {seEmite(inc) && (
+                            <span className="px-1.5 py-0.5 rounded font-sans font-extrabold text-[8px] uppercase border tracking-widest text-emerald-400 bg-emerald-950/30 border-emerald-500/30 flex items-center gap-1" title="Se emite como objeto APRS (REMER)">
+                              <Radio size={9} /> APRS
+                            </span>
+                          )}
+                          <span className={`px-2 py-0.5 rounded font-sans font-extrabold text-[8px] uppercase border tracking-widest ${levelBadge}`}>
+                            NIVEL {inc.nivel}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Title & location info */}

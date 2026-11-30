@@ -34,6 +34,7 @@ const ESTILOS: Record<TipoEmergencia, Estilo> = {
   clima_espacial: { simbolo: ['\\', '!'], prefijo: 'SW', grupo: 'ESPAC', rotulo: 'CLIMA ESPACIAL' },
   calidad_aire:   { simbolo: ['\\', '!'], prefijo: 'AQ', grupo: 'AIRE', rotulo: 'AIRE' },
   maritimo:       { simbolo: ['\\', '!'], prefijo: 'MA', grupo: 'MARIT', rotulo: 'AVISO MARITIMO' },
+  trafico:        { simbolo: ['/', '>'],  prefijo: 'TR', grupo: 'TRAF', rotulo: 'TRAFICO' },
   otro:           { simbolo: ['\\', '!'], prefijo: 'EM', grupo: 'EMERG', rotulo: 'AVISO' },
 };
 

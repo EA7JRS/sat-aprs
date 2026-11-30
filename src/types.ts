@@ -246,6 +246,12 @@ export interface TelemetryConfig {
   meteoalarmZonas?: string;
   meteoalarmGravedadMinima?: 'info' | 'amarillo' | 'naranja' | 'rojo';
   meteoalarmRepetirMin?: number;
+  /** Tráfico DGT: emitir accidentes cercanos como objetos APRS (REMER); radio, repetición y boletín opcional. */
+  dgtEmitEnabled?: boolean;
+  dgtEmitSoloAccidentes?: boolean;
+  dgtEmitRadioKm?: number;
+  dgtEmitRepetirMin?: number;
+  dgtEmitBoletin?: boolean;
   /** Ciclones tropicales del NHC: radio y nivel mínimo. */
   ciclonesEnabled?: boolean;
   ciclonesRadioKm?: number;

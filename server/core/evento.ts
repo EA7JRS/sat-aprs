@@ -19,6 +19,7 @@ export type TipoEmergencia =
   | 'clima_espacial'
   | 'calidad_aire'
   | 'maritimo'
+  | 'trafico'
   | 'otro';
 
 /** Niveles de aviso, de menor a mayor (los colores de AEMET/MeteoAlarm). */

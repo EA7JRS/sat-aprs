@@ -45,12 +45,17 @@ function estadoReceptor(r: Receptor | null, n: 1 | 2, ahora: number): { ok: bool
   const st = r.estado[`${p}state`] || '';
   const vivo = Date.parse(r.estado[`${p}receiver_alive`] || '');
   const fresco = Number.isFinite(vivo) && ahora - vivo < 3 * 60_000;
-  const origen = r.estado[`${p}source`] === 'rtlsdr' ? 'RTL-SDR' : r.estado[`${p}source`] === 'sdrplay' ? 'SDRplay' : '';
+  const origen = r.estado[`${p}source`] === 'rtlsdr' ? 'RTL-SDR' : r.estado[`${p}source`] === 'sdrplay' ? 'SDRplay' : r.estado[`${p}source`] === 'kiwi' ? 'KiwiSDR' : '';
+  // Lo que dice el SDRplay de su ganancia, si no admitió el paso de RF pedido, y quién puede tener el equipo (Navtex 1.11.0)
+  const gan = /^LNA (\d+) dB, IF (\d+) dB$/.exec(r.estado[`${p}rf_gain`] || '');
+  const neg = /^rf step (\d+) refused$/.exec(r.estado[`${p}notice`] || '');
+  const ocupa = (r.estado[`${p}busy_by`] || '').replace(/[^A-Za-z0-9 +_.,-]/g, '').slice(0, 60);
   const banda = r.estado[`${p}band`] === 'hf' ? '4209,5 kHz' : '518 y 490 kHz';
   const equipo = `${banda}${origen ? ` · ${origen}` : ''}`;
   if (st === 'off') return { ok: null, texto: 'Apagado', detalle: 'se enciende en Receptores' };
-  if (st === 'receiving' && fresco) return { ok: true, texto: 'Recibiendo', detalle: equipo };
+  if (st === 'receiving' && fresco) return { ok: true, texto: 'Recibiendo', detalle: `${equipo}${gan ? ` · reducción de RF ${gan[1]} dB, de FI ${gan[2]} dB` : ''}${neg ? ` · el equipo no admite el paso de RF ${neg[1]}: usa el de serie` : ''}` };
   if (st === 'starting' || (st === 'receiving' && Number.isFinite(vivo) && ahora - vivo < 6 * 60_000)) return { ok: null, texto: 'Arrancando', detalle: equipo };
+  if (st === 'unavailable' && ocupa) return { ok: false, texto: 'Sin equipo', detalle: `${origen || 'equipo'}: puede tenerlo ${ocupa}` };
   if (st === 'unavailable') return { ok: false, texto: 'Sin equipo', detalle: `${origen || 'equipo'} desconectado o en uso por otro programa` };
   return { ok: false, texto: 'Parado', detalle: st === '' ? 'el servicio no ha arrancado' : 'el servicio está parado' };
 }
@@ -82,7 +87,7 @@ function AjustesReceptor({ n, r, admin, poner, horasOndaCorta }: { n: 1 | 2; r: 
         <input type="checkbox" className="w-4 h-4" checked={v('enabled', '0') === '1'} onChange={(e) => poner(`${p}enabled`, e.target.checked ? '1' : '0')} id={`rx${n}-enabled`} /> Encendido
       </label>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {selector('source', 'Equipo', 'sdrplay', [['sdrplay', 'SDRplay'], ['rtlsdr', 'RTL-SDR']])}
+        {selector('source', 'Equipo', 'sdrplay', [['sdrplay', 'SDRplay'], ['rtlsdr', 'RTL-SDR'], ['kiwi', 'KiwiSDR']])}
         {selector('band', 'Banda', 'mf', [['mf', '518 y 490 kHz'], ['hf', '4209,5 kHz (onda corta)'], ['auto', 'Por horario: las dos']])}
       </div>
       {banda === 'auto' && (
@@ -96,20 +101,37 @@ function AjustesReceptor({ n, r, admin, poner, horasOndaCorta }: { n: 1 | 2; r: 
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {equipo === 'sdrplay' ? selector('port', 'Toma de antena (RSPdx)', 'A', [['A', 'A'], ['B', 'B'], ['C', 'C']]) : (
+        {equipo === 'kiwi' ? (
+          <>
+            {texto('kiwi_host', 'Nombre o dirección del KiwiSDR', '', 'kiwisdr.local', (x) => x.replace(/[^A-Za-z0-9.:-]/g, '').slice(0, 80))}
+            {texto('kiwi_port', 'Puerto', '8073', '8073', (x) => { const k = Math.round(Number(x)); return String(Number.isFinite(k) && k >= 1 && k <= 65535 ? k : 8073); })}
+            <label className="flex flex-col gap-1 text-sm text-slate-300">Contraseña (si la pide)
+              <input type="password" autoComplete="off" className={`${campo} font-mono`} id={`rx${n}-kiwi_pass`} placeholder={r.ajustes[`${p}kiwi_pass_set`] ? 'guardada: escriba otra para cambiarla' : 'ninguna'}
+                onBlur={(e) => { const x = e.target.value.replace(/[^A-Za-z0-9._+!@*-]/g, '').slice(0, 40); if (x) { poner(`${p}kiwi_pass`, x); e.target.value = ''; } }} />
+            </label>
+            {r.ajustes[`${p}kiwi_pass_set`] && <button type="button" className={`${botonMenor} self-end`} onClick={() => poner(`${p}kiwi_pass`, '')} id={`rx${n}-kiwi_pass-quitar`}>Quitar la contraseña</button>}
+          </>
+        ) : equipo === 'sdrplay' ? (
+          <>
+            {selector('port', 'Toma de antena (RSPdx)', 'A', [['A', 'A'], ['B', 'B'], ['C', 'C']])}
+            {selector('lna', 'Ganancia de RF: paso de reducción', 'd', [['d', 'De serie (paso 0)'], ...Array.from({ length: 28 }, (_, i) => [String(i), i === 0 ? '0: toda la ganancia' : String(i)] as [string, string])])}
+            {selector('ifgr', 'Ganancia de FI', 'agc', [['agc', 'Automática'], ...Array.from({ length: 14 }, (_, i) => [String(20 + 3 * i), `Fija: −${20 + 3 * i} dB`] as [string, string])])}
+          </>
+        ) : (
           <>
             {texto('serial', 'Número de serie (si hay varios)', '', 'cualquiera', (x) => x.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32))}
             {selector('direct', 'Muestreo directo', 'auto', [['auto', 'Automático, según el modelo'], ['2', 'Rama Q'], ['1', 'Rama I'], ['0', 'Apagado (conversor)']])}
             {texto('upconv', 'Conversor externo (Hz; 0 = ninguno)', '0', '0', (x) => x.replace(/\D/g, '').slice(0, 10) || '0')}
-            {texto('gain', 'Ganancia (dB, o auto)', 'auto', 'auto', (x) => (/^\d{1,2}(\.\d)?$/.test(x) ? x : 'auto'))}
+            {texto('gain', 'Ganancia (dB, o auto)', '10', '10', (x) => (/^\d{1,2}(\.\d)?$/.test(x) ? x : /^auto$/i.test(x) ? 'auto' : '10'))}
+            {selector('rate', 'Muestreo', '4', [['4', '1 008 000 muestras/s y filtro (recomendado)'], ['1', '252 000 muestras/s (como antes de Navtex 1.10.0)']])}
             {texto('ppm', 'Corrección (ppm)', '0', '0', (x) => (/^-?\d{1,3}$/.test(x) ? x : '0'))}
           </>
         )}
       </div>
-      <label className="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+      {equipo === 'kiwi' ? null : <label className="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
         <input type="checkbox" className="w-4 h-4" checked={v('bias', '0') === '1'} onChange={(e) => poner(`${p}bias`, e.target.checked ? '1' : '0')} id={`rx${n}-bias`} />
         Alimentar la antena por el coaxial{equipo === 'sdrplay' ? ' (RSPdx: solo en la toma B)' : ' (si el equipo lo permite)'}
-      </label>
+      </label>}
     </fieldset>
   );
 }

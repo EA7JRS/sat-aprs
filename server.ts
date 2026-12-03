@@ -65,7 +65,7 @@ import { AvisoMeteoAlarm, descargarMeteoAlarm, eventosMeteoAlarm } from './serve
 import { eventosTraficoDgt } from './server/fuentes/dgtTrafico';
 import { descargarCiclones, eventosCiclones } from './server/fuentes/ciclones';
 import { Sonda, descargarEurdep, eventosRadiacion, sondasCercanas } from './server/fuentes/radiacion';
-import { EstacionNavtex, FuenteEstaciones, MensajeNavtex, TEMAS_NAVTEX, MensajeNavtexRed, ajusteReceptorValido, claveNavtex, exportarNavtex, recortarNavtex, trozosNavtexN2k, estacionesDeReceptor, estacionesPorDistancia, eventoNavtex, mensajesDeReceptor, posicionParaReceptor, urlReceptorValida } from './server/radio/navtex';
+import { EstacionNavtex, FuenteEstaciones, MensajeNavtex, TEMAS_NAVTEX, MensajeNavtexRed, ajusteReceptorValido, ajustesSinClaves, valorParaRegistro, claveNavtex, exportarNavtex, recortarNavtex, trozosNavtexN2k, estacionesDeReceptor, estacionesPorDistancia, eventoNavtex, mensajesDeReceptor, posicionParaReceptor, urlReceptorValida } from './server/radio/navtex';
 import { BANDAS_CIRCUITO_KHZ, ajusteClimaEspacial, leerCartas, leerCircuito, rutaCircuito } from './server/radio/wefax';
 import { maidenheadToLatLon } from './server/formulas/radio';
 import { ejecutarVoacap, manchasParaVoacap, voacapDisponible } from './server/radio/voacap';
@@ -4881,7 +4881,7 @@ async function leerReceptorNavtex(maxMs = 4000): Promise<NonNullable<typeof navt
   if (!base) throw new Error('falta la dirección del receptor');
   if (navtexReceptor && navtexReceptor.base === base && Date.now() - navtexReceptor.leido < maxMs) return navtexReceptor;
   const [estado, ajustes, gps] = await Promise.all([pedirNavtex(base, '/api/status'), pedirNavtex(base, '/api/settings'), pedirNavtex(base, '/api/gps').catch(() => null)]);
-  navtexReceptor = { base, leido: Date.now(), estado: paresDeTexto(estado), ajustes: paresDeTexto(ajustes), gps: gpsDeReceptor(gps) };
+  navtexReceptor = { base, leido: Date.now(), estado: paresDeTexto(estado), ajustes: ajustesSinClaves(paresDeTexto(ajustes)), gps: gpsDeReceptor(gps) };
   return navtexReceptor;
 }
 async function leerEstacionesNavtex(): Promise<NonNullable<typeof navtexEstacionesLista>> {
@@ -5245,7 +5245,7 @@ app.post('/api/navtex/ajuste', async (req, res) => {
   try {
     await pedirNavtex(base, `/api/settings/${clave}/${encodeURIComponent(valor)}`, 'POST');
     navtexReceptor = null;
-    addLog('SYS', config.callsign, 'LOCAL', 'NAVTEX', `Receptor Navtex: ${clave} = ${valor || '(vacío)'}`, true, 'Ajuste del receptor NAVTEX');
+    addLog('SYS', config.callsign, 'LOCAL', 'NAVTEX', `Receptor Navtex: ${clave} = ${valorParaRegistro(clave, valor)}`, true, 'Ajuste del receptor NAVTEX');
     res.json({ ok: true });
   } catch (e: any) {
     res.status(502).json({ error: errorNavtex(e) });

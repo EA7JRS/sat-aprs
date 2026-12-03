@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Manuel - EA7JRS
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ajusteReceptorValido, claveNavtex, emitiendoAhora, estacionesDeReceptor, estacionesPorDistancia, eventoNavtex, mensajesDeReceptor, posicionParaReceptor, proximaEmision, urlReceptorValida, exportarNavtex, recortarNavtex, trozosNavtexN2k } from '../server/radio/navtex';
+import { ajusteReceptorValido, ajustesSinClaves, valorParaRegistro, claveNavtex, emitiendoAhora, estacionesDeReceptor, estacionesPorDistancia, eventoNavtex, mensajesDeReceptor, posicionParaReceptor, proximaEmision, urlReceptorValida, exportarNavtex, recortarNavtex, trozosNavtexN2k } from '../server/radio/navtex';
 import { eventoEgc, juntarEgc, leerEgc } from '../server/radio/egc';
 import { posicionEnTexto } from '../server/core/posicionTexto';
 import { boletinAprs, objetoAprs } from '../server/core/aprsAvisos';
@@ -145,6 +145,20 @@ test('NAVTEX: ajustes del receptor que la consola acepta mandar', () => {
     assert.equal(ajusteReceptorValido(k, val), false, `${k}=${val}`);
   }
   assert.equal(posicionParaReceptor(36.53, -6.29), '36.53000,-6.29000');
+  // Navtex 1.8.0 a 1.11.0: KiwiSDR, muestreo del RTL-SDR y ganancia del SDRplay
+  for (const [k, val] of [['rx1.source', 'kiwi'], ['rx1.kiwi_host', 'kiwisdr.local'], ['rx1.kiwi_host', ''], ['rx1.kiwi_port', '8073'], ['rx1.kiwi_pass', 'a.b-c'], ['rx1.kiwi_pass', ''],
+    ['rx2.rate', '4'], ['rx2.rate', '1'], ['rx1.lna', 'd'], ['rx1.lna', '0'], ['rx1.lna', '27'], ['rx1.ifgr', 'agc'], ['rx1.ifgr', '20'], ['rx1.ifgr', '59']]) {
+    assert.equal(ajusteReceptorValido(k, val), true, `${k}=${val}`);
+  }
+  for (const [k, val] of [['rx1.source', 'hackrf'], ['rx1.kiwi_host', 'a b'], ['rx1.kiwi_host', 'x/../y'], ['rx1.kiwi_port', '0'], ['rx1.kiwi_port', '70000'], ['rx1.kiwi_pass', 'a b'], ['rx1.kiwi_pass', 'x;y'],
+    ['rx2.rate', '2'], ['rx1.lna', '28'], ['rx1.lna', '-1'], ['rx1.lna', ''], ['rx1.ifgr', '19'], ['rx1.ifgr', '60'], ['rx1.ifgr', 'auto']]) {
+    assert.equal(ajusteReceptorValido(k, val), false, `${k}=${val}`);
+  }
+  // La contraseña de un KiwiSDR no sale de la consola hacia el navegador ni al registro
+  assert.deepEqual(ajustesSinClaves({ 'rx1.source': 'kiwi', 'rx1.kiwi_pass': 'secreta', 'rx2.kiwi_pass': '' }), { 'rx1.source': 'kiwi', 'rx1.kiwi_pass_set': '1' });
+  assert.equal(valorParaRegistro('rx1.kiwi_pass', 'secreta'), '(cambiada)');
+  assert.equal(valorParaRegistro('rx1.kiwi_pass', ''), '(quitada)');
+  assert.equal(valorParaRegistro('rx1.lna', '5'), '5');
 });
 
 test('NAVTEX: repeticiones (heard), calidad, exportación y trozos para NMEA 2000', () => {

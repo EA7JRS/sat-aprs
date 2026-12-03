@@ -9,6 +9,7 @@ import net from 'net';
 import os from 'os';
 import path from 'path';
 import { ChildProcess, spawn } from 'child_process';
+import { anotarEquipo, quienTiene, soltarEquipo } from './sdrEnUso';
 import { AjustesHackrf, ReceptorFm, argsDirewolfHackrf, argsHackrf, confDirewolfHackrf, gananciasHackrf } from './hackrf';
 import { tramasKiss } from './aprsHf';
 
@@ -41,10 +42,14 @@ export class EstacionHackrf {
     if (this.kiss) { this.kiss.removeAllListeners(); this.kiss.on('error', () => {}); this.kiss.destroy(); this.kiss = null; }
     for (const p of [this.hk, this.dw]) if (p) { p.removeAllListeners(); p.stdout?.removeAllListeners(); try { p.stdin?.destroy(); p.kill(); } catch { /* ya no está */ } }
     this.hk = this.dw = null; this.rx = null;
+    soltarEquipo();
   }
 
   private fallo(motivo: string) {
     this.cerrar();
+    // Si otro programa dice tener un HackRF (Wefax), se nombra: suele ser la causa
+    const otros = quienTiene('hackrf');
+    if (otros.length) motivo = `${motivo} · puede tenerlo ${otros.join(', ')}`;
     this.e.estado = 'sin equipo'; this.e.motivo = motivo;
     this.anotar(`HackRF: ${motivo}. Se reintenta en medio minuto.`);
     this.reloj = setTimeout(() => { if (this.ajustes().activo) this.abrir(); }, REINTENTO_MS);
@@ -80,7 +85,7 @@ export class EstacionHackrf {
     if (!this.dw) return;
     const k = net.connect(puerto, '127.0.0.1');
     let resto = Buffer.alloc(0);
-    k.on('connect', () => { this.kiss = k; this.e.estado = 'recibiendo'; this.e.desde = Date.now(); this.anotar(`HackRF: APRS en ${this.ajustes().radio.mhz} MHz`); });
+    k.on('connect', () => { this.kiss = k; this.e.estado = 'recibiendo'; this.e.desde = Date.now(); anotarEquipo('hackrf', this.ajustes().radio.serie); this.anotar(`HackRF: APRS en ${this.ajustes().radio.mhz} MHz`); });
     k.on('data', (d: Buffer) => {
       const r = tramasKiss(resto.length ? Buffer.concat([resto, d]) : d);
       resto = r.resto;

@@ -214,11 +214,11 @@ export function ajusteReceptorValido(clave: string, valor: string): boolean {
   if (clave === 'nrx.format') return valor === 'furuno' || valor === 'iec';
   if (clave === 'nrx.bam') return valor === 'on' || valor === 'off';   // gestión de alertas del puente (Navtex 1.7.0)
   if (clave === 'nrx.tcp') return /^\d{1,5}$/.test(valor) && (Number(valor) === 0 || (Number(valor) >= 1024 && Number(valor) <= 65535));
-  const m = /^rx[12]\.(enabled|source|band|hf_slots|port|bias|serial|direct|upconv|gain|ppm)$/.exec(String(clave));
+  const m = /^rx[12]\.(enabled|source|band|hf_slots|port|bias|serial|direct|upconv|gain|ppm|rate|lna|ifgr|kiwi_host|kiwi_port|kiwi_pass)$/.exec(String(clave));
   if (!m) return false;
   switch (m[1]) {
     case 'enabled': case 'bias': return UNA_DE(valor, '0', '1');
-    case 'source': return UNA_DE(valor, 'sdrplay', 'rtlsdr');
+    case 'source': return UNA_DE(valor, 'sdrplay', 'rtlsdr', 'kiwi');   // KiwiSDR: Navtex 1.8.0
     case 'band': return UNA_DE(valor, 'mf', 'hf', 'auto');
     case 'hf_slots': return valor === '' || (/^(([01]\d|2[0-3])[0-5]\d)(,([01]\d|2[0-3])[0-5]\d){0,35}$/.test(valor));
     case 'port': return UNA_DE(valor, 'A', 'B', 'C');
@@ -227,9 +227,31 @@ export function ajusteReceptorValido(clave: string, valor: string): boolean {
     case 'upconv': return /^\d{1,10}$/.test(valor);
     case 'gain': return valor === 'auto' || /^\d{1,2}(\.\d)?$/.test(valor);
     case 'ppm': return /^-?\d{1,3}$/.test(valor);
+    // RTL-SDR a 4× con filtro o a 252 kS/s (Navtex 1.10.0)
+    case 'rate': return UNA_DE(valor, '4', '1');
+    // SDRplay: paso de reducción de la ganancia de RF y ganancia de FI (Navtex 1.11.0)
+    case 'lna': return valor === 'd' || (/^\d{1,2}$/.test(valor) && Number(valor) <= 27);
+    case 'ifgr': return valor === 'agc' || (/^\d{2}$/.test(valor) && Number(valor) >= 20 && Number(valor) <= 59);
+    case 'kiwi_host': return /^[A-Za-z0-9.:-]{0,80}$/.test(valor);
+    case 'kiwi_port': return /^\d{1,5}$/.test(valor) && Number(valor) >= 1 && Number(valor) <= 65535;
+    case 'kiwi_pass': return /^[A-Za-z0-9._+!@*-]{0,40}$/.test(valor);
     default: return false;
   }
 }
+
+/**
+ * Los ajustes del receptor tal como salen de la consola: la contraseña de un KiwiSDR no viaja
+ * al navegador; solo si la hay (`rxN.kiwi_pass_set`).
+ */
+export function ajustesSinClaves(ajustes: Record<string, string>): Record<string, string> {
+  const r: Record<string, string> = {};
+  for (const [k, v] of Object.entries(ajustes)) {
+    if (/kiwi_pass$/.test(k)) { if (v) r[`${k}_set`] = '1'; } else r[k] = v;
+  }
+  return r;
+}
+/** Lo que se anota en el registro al cambiar un ajuste: nunca una contraseña. */
+export const valorParaRegistro = (clave: string, valor: string) => (/kiwi_pass$/.test(clave) ? (valor ? '(cambiada)' : '(quitada)') : valor || '(vacío)');
 
 /** Posición «lat,lon» como la quiere el receptor (5 decimales). */
 export const posicionParaReceptor = (lat: number, lon: number) => `${lat.toFixed(5)},${lon.toFixed(5)}`;

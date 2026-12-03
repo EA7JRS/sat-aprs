@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Manuel - EA7JRS
 import React, { useState } from 'react';
 import AdminAccess from './AdminAccess';
-import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Moon, Sun, Clock, Power, Settings } from 'lucide-react';
+import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Moon, Sun, Clock, Power, Settings, Maximize, Minimize } from 'lucide-react';
 import { GPSDStatus, NTPSECStatus, TelemetryConfig, NucDiagnostics, NoaaSpaceAlert, PropagationData } from '../../types';
 import { getSunriseSunset } from '../../utils/suncalc';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -61,6 +61,18 @@ export default function ConsoleHeader({
   onUpdateConfig
 }: HeaderProps) {
   const [showSettings, setShowSettings] = useState(false);
+  // Pantalla completa: el botón no sale en los navegadores que no la tienen (iPhone)
+  const [completa, setCompleta] = useState(false);
+  const hayCompleta = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+  React.useEffect(() => {
+    const al = () => setCompleta(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', al);
+    return () => document.removeEventListener('fullscreenchange', al);
+  }, []);
+  const alternarCompleta = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void document.documentElement.requestFullscreen().catch(() => {});
+  };
   const [showSolarStats, setShowSolarStats] = useState(false);
 
 
@@ -619,6 +631,21 @@ export default function ConsoleHeader({
         </button>
 
         {/* Light Mode (Modo Claro) Toggle Button */}
+        {hayCompleta && (
+          <button
+            onClick={alternarCompleta}
+            className={`p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border ${
+              completa ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+            }`}
+            title={completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            aria-label={completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            aria-pressed={completa}
+            id="btn-pantalla-completa"
+          >
+            {completa ? <Minimize size={15} /> : <Maximize size={15} />}
+          </button>
+        )}
+
         <button
           onClick={onToggleDayMode}
           className={`p-1.5 rounded-lg flex items-center gap-1.5 transition-all cubic-bezier(0.4, 0, 0.2, 1) duration-300 cursor-pointer border ${

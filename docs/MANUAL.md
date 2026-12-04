@@ -220,6 +220,8 @@ La **esfera** muestra el acimut, el objetivo, la proa (si la estación se mueve)
 
 Con la **caja APRS LoRa+ Rotor** (5.5.1 o posterior), debajo de la esfera aparecen, cuando la caja los da, estos indicadores: el **driver / antena** que mueve la caja —«Motores paso a paso», «Hamlib (rotctld)» (así entra la antena **Sea Tel**, por un `rotctld` local) o «rotctld remoto»; el nombre que usted ponga a la caja sale aparte, junto al destino—, **GPS fijo (parado) / en vivo** —la caja tiene GPS propio (gpsd o un u-blox local) y, con el equipo parado, congela la posición para que el apuntado no baile con el baile del fix— y **Actitud** —escora / cabeceo / giro del mástil cuando la caja compensa la plataforma móvil o el mástil girado por el viento—. Son solo informativos; esa lógica (apuntado, nivelación, antena) corre en el firmware del rotor y se maneja desde su propia WebUI.
 
+Si la caja maneja además una radio o un receptor SDR (su CAT; caja 5.5.4), el bloque **Radio de la caja** enseña el equipo, la frecuencia y el modo. Con SDRconnect dice si el receptor está en marcha, la relación señal / ruido y, parado, qué programa puede tener el SDRplay; y deja elegir la **toma de antena** y el **paso de ganancia de RF** (solo el administrador). Escuchar, el descodificador y las balizas se usan en la página de la propia caja.
+
 **Seguimiento**: el rotor sigue a un objetivo y se resitúa cada vez que cambia 2° o más. Objetivos posibles:
 - una estación APRS;
 - un barco (AIS), por MMSI o nombre;
@@ -380,6 +382,9 @@ Qué versión de Navtex hace falta para cada cosa:
 | Alarma de búsqueda y salvamento; forma de la sentencia `NRX` | 1.3.0 |
 | Conservar siempre | 1.5.0 |
 | Gestión de alertas del puente (`ALF`, `ALC`, `HBT`, `ACN`) | 1.7.0 |
+| KiwiSDR como receptor | 1.8.0 |
+| Muestreo del RTL-SDR (1 008 000 muestras/s con filtro, o las 252 000 de antes) | 1.10.0 |
+| Ganancia de RF y de FI del SDRplay; aviso de qué programa puede tener el equipo | 1.11.0 |
 
 Con un Navtex más antiguo lo demás sigue funcionando. La versión instalada sale en la tarjeta de estado de NAVTEX. La interfaz propia de Navtex está en español e inglés; la consola, de momento, solo en español.
 
@@ -387,7 +392,7 @@ La pantalla tiene cuatro vistas:
 
 - **NAVTEX**: los mensajes recibidos, por tema. Los de los temas A, B, D y L de las estaciones que se siguen pasan a Avisos. Al abrir uno se ve cuántos caracteres llegaron mal y si llegó fuera del turno de su letra, y se puede **borrar**. Debajo de la lista: **guardar todos** en un archivo de texto o CSV, y **borrar todos**.
 - **Estaciones**: las próximas emisiones de las estaciones que se siguen y la tabla de estaciones de cada frecuencia, ordenada por distancia a la posición de la consola, con el alcance que declara cada una y su próxima hora. Con «Se sigue / No» se elige de qué letras pasan los avisos; «Seguir solo las que quedan en alcance» lo hace de una vez. La letra vale para las tres frecuencias y para todas las estaciones que la comparten. Los datos son la Tabla 4 de la UIT (2017) y, para 4209,5 kHz, la lista de Wikipedia: tómelos como referencia, no como horario oficial.
-- **Receptores**: estado y ajustes de los dos receptores de Navtex (equipo, banda, horario de onda corta, toma de antena, número de serie, muestreo directo, ganancia, corrección y alimentación de la antena), y debajo la conservación de los mensajes y la salida NMEA 0183 del receptor (destino UDP, puerto TCP y forma de la sentencia `NRX`). Cada cambio se guarda al momento y el receptor lo aplica solo en unos segundos. Solo con la sesión de administrador.
+- **Receptores**: estado y ajustes de los dos receptores de Navtex (equipo —SDRplay, RTL-SDR o un KiwiSDR de la red, con su dirección, puerto y contraseña—, banda, horario de onda corta, toma de antena, número de serie, muestreo y muestreo directo del RTL-SDR, ganancia, ganancia de RF y de FI del SDRplay, corrección y alimentación de la antena), y debajo la conservación de los mensajes y la salida NMEA 0183 del receptor (destino UDP, puerto TCP y forma de la sentencia `NRX`). Cada cambio se guarda al momento y el receptor lo aplica solo en unos segundos. Solo con la sesión de administrador.
 - **Inmarsat-C**: ver más abajo.
 
 **Qué pasa con los mensajes.**

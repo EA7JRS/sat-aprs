@@ -167,6 +167,32 @@ test('rotor: eventos de la caja APRS LoRa+ Rotor', () => {
   // Driver / antena que da la caja (stepper, hamlib N para Sea Tel...); se conserva entre eventos `pos`
   assert.equal(e.driver, 'stepper');
   assert.equal(aplicarEventoCaja(e, { e: 'info', drv: 'hamlib 2' }, 3).driver, 'hamlib 2');
+  // La radio de la caja (evento `cat`): un RSPdx-R2 por SDRconnect, con sus tres tomas y la ganancia de RF
+  assert.equal(e.radio, null);
+  let c = aplicarEventoCaja(e, { e: 'cat', rig: 'SDRconnect', l: true, f: 14074000, m: 'USB', run: true, ants: ['Antenna A', 'Antenna B', 'Antenna C'], ant: 'Antenna B', lna: 3, lnaR: [0, 18], snr: 21.5 }, 4);
+  assert.deepEqual(c.radio, { equipo: 'SDRconnect', enlace: true, hz: 14074000, modo: 'USB', enMarcha: true, ocupa: '', antenas: ['Antenna A', 'Antenna B', 'Antenna C'], antena: 'Antenna B', lna: 3, lnaMin: 0, lnaMax: 18, snr: 21.5 });
+  assert.equal(c.az, 123.4);                                   // lo del rotor sigue ahí
+  // Parado y con Navtex diciendo que tiene el SDRplay; nada raro llega a la página
+  c = aplicarEventoCaja(c, { e: 'cat', rig: 'SDRconnect<b>', l: true, f: 0, m: '', run: false, busy: 'Navtex<script>', ants: 'x', ant: 5 }, 5);
+  assert.equal(c.radio!.enMarcha, false);
+  assert.equal(c.radio!.ocupa, 'Navtexscript');
+  assert.deepEqual([c.radio!.antenas, c.radio!.antena, c.radio!.lna, c.radio!.hz], [[], '', null, null]);
+  // Una emisora por Hamlib no dice si está «en marcha» ni tiene tomas
+  assert.equal(aplicarEventoCaja(e, { e: 'cat', rig: 'Hamlib 1036', l: true, f: 7100000, m: 'LSB', sm: 5 }, 6).radio!.enMarcha, null);
+  // La caja dice que no tiene CAT: se quita
+  assert.equal(aplicarEventoCaja(c, { e: 'info', cat: false }, 7).radio, null);
+  // Órdenes: solo lo que la caja dice tener
+  const rr = new Rotor();
+  assert.equal(rr.ajustarRadio({ antena: 'Antenna A' }).ok, false);          // sin caja
+  (rr as any).modo = 'caja'; rr.estado = c = aplicarEventoCaja({ ...e, enlace: true }, { e: 'cat', rig: 'SDRconnect', l: true, run: true, ants: ['Antenna A', 'Antenna B'], ant: 'Antenna A', lna: 3, lnaR: [0, 18] }, 8);
+  const enviado: string[] = [];
+  (rr as any).socket = { write: (t: string) => enviado.push(t.trim()) };
+  assert.equal(rr.ajustarRadio({ antena: 'Antenna Z' }).ok, false);
+  assert.equal(rr.ajustarRadio({ lna: 19 }).ok, false);
+  assert.equal(rr.ajustarRadio({ lna: 2.5 }).ok, false);
+  assert.equal(rr.ajustarRadio({ antena: 'Antenna B' }).ok, true);
+  assert.equal(rr.ajustarRadio({ lna: 7 }).ok, true);
+  assert.deepEqual(enviado, ['{"c":"catset","ant":"Antenna B"}', '{"c":"catset","lna":7}']);
   // Sin elevación: queda sin dato, no en cero
   assert.equal(aplicarEventoCaja(e, { e: 'pos', az: 10, mv: false, f: 'WIND' }, 3).el, null);
   assert.equal(aplicarEventoCaja(e, { e: 'pos', az: 10, mv: false, f: 'WIND' }, 3).fallo, 'WIND');

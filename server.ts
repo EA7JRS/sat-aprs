@@ -6739,6 +6739,11 @@ app.post('/api/radio/rotor', async (req, res) => {
     seguimientoRotor.dejar();
     return res.json({ ok: true });
   }
+  // La radio de la caja (toma de antena, ganancia de RF): no mueve la antena ni corta el seguimiento
+  if (b.accion === 'radio') {
+    r = rotorAntena.ajustarRadio({ antena: b.antena, lna: b.lna });
+    return res.status(r.ok ? 200 : 400).json(r);
+  }
   // Mover a mano, parar o aparcar deja de seguir, como en la caja del rotor
   seguimientoRotor.dejar();
   if (b.accion === 'ir') {

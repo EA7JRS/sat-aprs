@@ -284,9 +284,50 @@ export interface EstadoRotor {
   fijo: boolean;
   /** Compensación de actitud de la caja (escora / cabeceo / giro del mástil); null si no la da. */
   actitud: { on: boolean; roll: number; pitch: number; yaw: number; viejo: boolean } | null;
+  /** La radio que maneja la caja (su CAT), con lo que rigctld no lleva; null si la caja no tiene CAT o no lo ha dicho. */
+  radio: RadioCaja | null;
 }
 
-const ROTOR_VACIO = (): EstadoRotor => ({ enlace: false, error: '', leido: 0, az: null, el: null, objetivoAz: null, objetivoEl: null, moviendo: null, fallo: '', tieneElevacion: null, nombre: '', driver: '', gps: false, fijo: false, actitud: null });
+/** Lo que dice el evento `cat` de la caja APRS LoRa+ Rotor sobre su radio o su receptor SDR. */
+export interface RadioCaja {
+  equipo: string;
+  enlace: boolean;
+  hz: number | null;
+  modo: string;
+  /** Receptor SDR (SDRconnect): en marcha o parado; null si el equipo no lo dice (una emisora). */
+  enMarcha: boolean | null;
+  /** Con el receptor parado, el programa que dice tener el SDRplay («Navtex»). */
+  ocupa: string;
+  /** Tomas de antena del receptor y la elegida (RSPdx-R2: tres). */
+  antenas: string[];
+  antena: string;
+  /** Paso de ganancia de RF y sus límites. */
+  lna: number | null;
+  lnaMin: number | null;
+  lnaMax: number | null;
+  snr: number | null;
+}
+
+/** Texto que viene de la caja y acaba en la página: sin nada raro y corto. */
+const limpio = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[^\x20-\x7e\u00a0-\u024f]/g, '').slice(0, max) : '');
+const entero = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : null);
+
+/** El evento `cat` de la caja, normalizado. */
+export function radioDeCaja(evento: any): RadioCaja {
+  const rango = Array.isArray(evento.lnaR) && evento.lnaR.length === 2 ? evento.lnaR.map(entero) : [null, null];
+  const antenas = (Array.isArray(evento.ants) ? evento.ants : []).map((a: unknown) => limpio(a, 24)).filter(Boolean).slice(0, 8);
+  return {
+    equipo: limpio(evento.rig, 60), enlace: evento.l === true,
+    hz: typeof evento.f === 'number' && evento.f > 0 ? evento.f : null, modo: limpio(evento.m, 12),
+    enMarcha: typeof evento.run === 'boolean' ? evento.run : null,
+    ocupa: evento.run === false ? limpio(evento.busy, 60).replace(/[^A-Za-z0-9 +_.,-]/g, '') : '',
+    antenas, antena: antenas.includes(limpio(evento.ant, 24)) ? limpio(evento.ant, 24) : '',
+    lna: rango[0] !== null && rango[1] !== null ? entero(evento.lna) : null, lnaMin: rango[0], lnaMax: rango[1],
+    snr: typeof evento.snr === 'number' && Number.isFinite(evento.snr) ? evento.snr : null,
+  };
+}
+
+const ROTOR_VACIO = (): EstadoRotor => ({ enlace: false, error: '', leido: 0, az: null, el: null, objetivoAz: null, objetivoEl: null, moviendo: null, fallo: '', tieneElevacion: null, nombre: '', driver: '', gps: false, fijo: false, actitud: null, radio: null });
 
 export type ModoRotor = 'rotctld' | 'caja';
 
@@ -314,8 +355,11 @@ export function aplicarEventoCaja(estado: EstadoRotor, evento: any, ahora = Date
       nombre: [evento.dev, evento.name].filter(Boolean).join(' · ').slice(0, 60),
       driver: typeof evento.drv === 'string' ? evento.drv : estado.driver,
       gps: !!gps, fijo: !!gps && evento.gps.held === true,
+      radio: evento.cat === false ? null : estado.radio,
     };
   }
+  // La radio de la caja: llega con la suscripción, cada segundo, si la caja tiene CAT
+  if (evento.e === 'cat') return { ...estado, radio: radioDeCaja(evento) };
   return estado;
 }
 
@@ -449,6 +493,23 @@ export class Rotor {
       : this.mandarCaja(el === undefined ? { c: 'pos', az } : { c: 'pos', az, el });
     if (r.ok) this.estado = { ...this.estado, objetivoAz: az % 360, objetivoEl: el ?? this.estado.objetivoEl };
     return r;
+  }
+
+  /** Toma de antena o paso de ganancia de RF del receptor de la caja (su orden `catset`). Solo lo que la caja dice tener. */
+  ajustarRadio(cambio: { antena?: unknown; lna?: unknown }): { ok: boolean; error?: string } {
+    const radio = this.estado.radio;
+    if (this.modo !== 'caja' || !radio) return { ok: false, error: 'La caja del rotor no ha dicho que maneje una radio.' };
+    if (cambio.antena !== undefined) {
+      const a = String(cambio.antena);
+      if (!radio.antenas.includes(a)) return { ok: false, error: 'Esa toma de antena no está entre las que dice el receptor.' };
+      return this.mandarCaja({ c: 'catset', ant: a });
+    }
+    if (cambio.lna !== undefined) {
+      const n = Number(cambio.lna);
+      if (radio.lnaMin === null || radio.lnaMax === null || !Number.isInteger(n) || n < radio.lnaMin || n > radio.lnaMax) return { ok: false, error: 'Paso de ganancia fuera de lo que admite el receptor.' };
+      return this.mandarCaja({ c: 'catset', lna: n });
+    }
+    return { ok: false, error: 'Orden vacía.' };
   }
 
   async detener(): Promise<{ ok: boolean; error?: string }> {

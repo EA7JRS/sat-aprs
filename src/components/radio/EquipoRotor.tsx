@@ -26,6 +26,11 @@ export interface DatosEquipo {
     gps: boolean; fijo: boolean;
     /** Compensación de actitud de la caja (escora / cabeceo / giro del mástil); null si no la da. */
     actitud: { on: boolean; roll: number; pitch: number; yaw: number; viejo: boolean } | null;
+    /** La radio o el receptor SDR que maneja la caja (su CAT); null si no tiene. */
+    radio: null | {
+      equipo: string; enlace: boolean; hz: number | null; modo: string; enMarcha: boolean | null; ocupa: string;
+      antenas: string[]; antena: string; lna: number | null; lnaMin: number | null; lnaMax: number | null; snr: number | null;
+    };
   };
   estacion: { gps: boolean; lat: number; lon: number; velocidadKmh: number; proa: number | null; proaCuando: number | null };
   seguimiento: null | {
@@ -381,6 +386,37 @@ export function PanelRotor({ datos, admin, config, onGuardar, onCambio }: { dato
                   {r!.actitud.on ? `Actitud ${Math.round(r!.actitud.roll)}° / ${Math.round(r!.actitud.pitch)}° / ${Math.round(r!.actitud.yaw)}°${r!.actitud.viejo ? ' (viejo)' : ''}` : 'Actitud off'}
                 </span>
               )}
+            </div>
+          )}
+          {r!.radio && (
+            <div className="flex flex-col gap-2 border-t border-slate-800 pt-3" id="rotor-radio-caja">
+              <div className="text-xs text-slate-400">Radio de la caja</div>
+              <div className="text-sm text-slate-200">
+                {r!.radio.equipo || 'Equipo'}
+                {!r!.radio.enlace ? <span className="text-amber-400"> · sin enlace</span>
+                  : r!.radio.enMarcha === false ? <span className="text-amber-400" id="rotor-radio-parado"> · receptor parado{r!.radio.ocupa ? `: puede tenerlo ${r!.radio.ocupa}` : ''}</span>
+                  : <span className="text-slate-400">{r!.radio.enMarcha ? ' · receptor en marcha' : ''}{r!.radio.hz ? ` · ${(r!.radio.hz / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })} kHz` : ''}{r!.radio.modo ? ` ${r!.radio.modo}` : ''}{r!.radio.snr !== null ? ` · S/N ${r!.radio.snr.toLocaleString('es-ES')} dB` : ''}</span>}
+              </div>
+              {(r!.radio.antenas.length > 0 || r!.radio.lna !== null) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {r!.radio.antenas.length > 0 && (
+                    <label className="flex flex-col gap-1 text-sm text-slate-300">Toma de antena
+                      <select className={campo} id="rotor-radio-antena" disabled={!admin} value={r!.radio.antena} onChange={(e) => mandar({ accion: 'radio', antena: e.target.value })}>
+                        {!r!.radio.antena && <option value="">—</option>}
+                        {r!.radio.antenas.map((a) => <option key={a} value={a}>{a}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {r!.radio.lna !== null && r!.radio.lnaMin !== null && r!.radio.lnaMax !== null && (
+                    <label className="flex flex-col gap-1 text-sm text-slate-300">Ganancia de RF (paso {r!.radio.lnaMin} a {r!.radio.lnaMax})
+                      <select className={campo} id="rotor-radio-lna" disabled={!admin} value={String(r!.radio.lna)} onChange={(e) => mandar({ accion: 'radio', lna: Number(e.target.value) })}>
+                        {Array.from({ length: Math.min(40, r!.radio.lnaMax - r!.radio.lnaMin + 1) }, (_, i) => r!.radio!.lnaMin! + i).map((n) => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              )}
+              <p className="text-[13px] text-slate-400">La frecuencia y el modo se manejan arriba, en Equipo, con el rigctld de la caja (puerto 4532). El resto de sus funciones, en la página de la caja.</p>
             </div>
           )}
           {admin && (

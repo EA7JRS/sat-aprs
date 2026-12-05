@@ -4,6 +4,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Aviso al instalar desde una sesión de root**: `tools/instalar.sh` dice que se instala con el usuario normal y `sudo`; el README también.
 - **Actualización desde la consola** (Sistema → Equipo), como en Navtex, Wefax, el rotor y el iGate: *Buscar actualización*, *Actualizar ahora*, aviso de versión nueva (punto ámbar en la rueda de la cabecera) y modo *Manual* / *Automática* con franja horaria (de serie 03:00 a 05:00). Solo el administrador. Sin privilegios: el usuario de servicio ejecuta `tools/actualizar.sh --sin-reiniciar` (opción nueva) y la consola termina para que systemd la arranque con la versión nueva. Probado: la agenda y la comprobación con un repositorio de pega, las rutas y la tarjeta en Chrome sin cabeza contra GitHub; **sin probar una actualización entera ni el reinicio por systemd**.
 - **Cabecera: los botones, en el mismo orden que en Navtex, Wefax y el rotor**: estación, pantalla completa, configuración y, después, los de aspecto (claro, emergencia, noche).
 

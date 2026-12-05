@@ -144,6 +144,8 @@ Las tramas se emiten con el destino experimental `APZSAT`, la ruta `TCPIP*` haci
 
 ## 💾 Instalación y Actualización en Debian 13 (Trixie)
 
+> **Con qué usuario.** Las órdenes se dan con **su usuario normal**, con `sudo` delante las que lo llevan; no desde una sesión de root (`su -`, `sudo -i`). `tools/instalar.sh` avisa si se lanza así.
+
 Este sistema está diseñado para operar de manera autónoma las 24/7 en servidores o dispositivos integrados que ejecuten **Debian 13 (Trixie)** o **Raspberry Pi OS (Trixie)**.
 
 ### 📋 Requisitos del Sistema

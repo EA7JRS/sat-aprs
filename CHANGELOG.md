@@ -2,6 +2,10 @@
 
 Historial de versiones de la consola S.A.T.-APRS+.
 
+## Sin publicar
+
+- **Cabecera: los botones, en el mismo orden que en Navtex, Wefax y el rotor**: estación, pantalla completa, configuración y, después, los de aspecto (claro, emergencia, noche).
+
 ## [v1.58.0] - 2026-12-04
 - **Marítimo · receptores de Navtex al día.** La consola solo dejaba elegir SDRplay o RTL-SDR y no conocía lo que Navtex ha ganado desde su 1.8.0. Ahora se ajustan desde aquí el **KiwiSDR** como receptor (equipo, puerto y contraseña), el **muestreo del RTL-SDR** (1 008 000 muestras/s con filtro, o 252 000; Navtex 1.10.0) y la **ganancia del SDRplay** (paso de reducción de RF y ganancia de FI automática o fija; Navtex 1.11.0), junto a la toma de antena A / B / C del RSPdx y el RSPdx-R2 que ya estaba. El estado enseña la reducción que dice el equipo y, cuando no se puede abrir, **quién puede tenerlo** («SDRplay: puede tenerlo SDRconnect»). La ganancia del RTL-SDR enseña 10 dB de serie, como hace Navtex desde la 1.10.0.
 - **La contraseña del KiwiSDR ya no sale de la consola.** Los ajustes de Navtex se pasaban enteros al navegador, también a quien no es administrador, y con ellos esa contraseña. Ahora solo viaja si la hay (`ajustesSinClaves`), se cambia o se quita sin enseñarla, y el registro anota «(cambiada)» en vez del valor.

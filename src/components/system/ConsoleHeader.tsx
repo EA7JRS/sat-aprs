@@ -597,18 +597,8 @@ export default function ConsoleHeader({
           </div>
         </div>
 
+        {/* Orden de la cabecera, como en Navtex, Wefax y el rotor: (estación), pantalla completa, configuración y aspecto */}
         {/* Master Power Switch (Encendido/Apagado de la Estación) */}
-        {/* Configuración: atajo a la pantalla de ajustes (Sistema → Configuración) */}
-        <button
-          onClick={() => window.dispatchEvent(new CustomEvent('navigate-to-tab', { detail: { tab: 'engineering' } }))}
-          className="p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border bg-slate-950/80 border-slate-800 text-slate-400 hover:text-emerald-400 hover:bg-slate-900 hover:border-emerald-500/50"
-          title="Configuración"
-          aria-label="Configuración"
-          id="btn-settings"
-        >
-          <Settings size={15} />
-        </button>
-
         <button
           onClick={() => {
             if (onUpdateConfig) {
@@ -630,7 +620,7 @@ export default function ConsoleHeader({
           </span>
         </button>
 
-        {/* Light Mode (Modo Claro) Toggle Button */}
+        {/* Pantalla completa */}
         {hayCompleta && (
           <button
             onClick={alternarCompleta}
@@ -646,6 +636,18 @@ export default function ConsoleHeader({
           </button>
         )}
 
+        {/* Configuración: atajo a la pantalla de ajustes (Sistema → Configuración) */}
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent('navigate-to-tab', { detail: { tab: 'engineering' } }))}
+          className="p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border bg-slate-950/80 border-slate-800 text-slate-400 hover:text-emerald-400 hover:bg-slate-900 hover:border-emerald-500/50"
+          title="Configuración"
+          aria-label="Configuración"
+          id="btn-settings"
+        >
+          <Settings size={15} />
+        </button>
+
+        {/* Light Mode (Modo Claro) Toggle Button */}
         <button
           onClick={onToggleDayMode}
           className={`p-1.5 rounded-lg flex items-center gap-1.5 transition-all cubic-bezier(0.4, 0, 0.2, 1) duration-300 cursor-pointer border ${

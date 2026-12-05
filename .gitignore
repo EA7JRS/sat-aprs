@@ -17,6 +17,7 @@ venv/
 config.ini
 sat_config.json
 sat_state.json
+sat_actualizacion.json
 last_gps.json
 scheduled_notifications.json
 weather_alerts_sources.json

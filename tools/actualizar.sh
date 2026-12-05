@@ -9,6 +9,9 @@
 #   sudo sh tools/actualizar.sh --forzar      recompila y reinicia aunque no haya cambios
 #   sudo sh tools/actualizar.sh --aqui        recompila y reinicia lo que hay en disco, sin traer nada
 #   sudo sh tools/actualizar.sh --rama otra   usa otra rama (de serie, main)
+#   sh tools/actualizar.sh --sin-reiniciar    sin sudo, con el usuario dueño de la carpeta: trae y compila, y no
+#                                             reinicia el servicio (es lo que usa la tarjeta Actualización de la consola,
+#                                             que se reinicia ella misma al acabar)
 #
 # Qué hace, en este orden:
 #   1. copia de seguridad de la configuración y del historial en copias/<fecha>/;
@@ -25,13 +28,15 @@ RAMA=main
 COMPROBAR=0
 FORZAR=0
 AQUI=0
+SINREINICIO=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --comprobar) COMPROBAR=1 ;;
     --forzar) FORZAR=1 ;;
     --aqui) AQUI=1; FORZAR=1 ;;
+    --sin-reiniciar) SINREINICIO=1 ;;
     --rama) shift; RAMA="${1:?falta el nombre de la rama}" ;;
-    -h|--help|--ayuda) sed -n '5,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help|--ayuda) sed -n '5,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Opción desconocida: $1 (pruebe --ayuda)" >&2; exit 2 ;;
   esac
   shift
@@ -40,11 +45,15 @@ done
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$DIR"
 [ -d .git ] || { echo "$DIR no es un clon de git" >&2; exit 1; }
-[ "$(id -u)" = 0 ] || { echo "Ejecútelo con sudo: sudo sh tools/actualizar.sh" >&2; exit 1; }
-
 # git y npm se ejecutan como el dueño de la instalación, para no dejar archivos de root
 DUENO="$(stat -c %U "$DIR")"
-como() { if [ "$DUENO" = root ]; then "$@"; else runuser -u "$DUENO" -- "$@"; fi; }
+if [ "$SINREINICIO" = 1 ]; then
+  # sin privilegios: solo el dueño de la carpeta, que ya puede escribir en ella
+  [ "$(id -u)" = 0 ] || [ "$(id -un)" = "$DUENO" ] || { echo "Con --sin-reiniciar lo ejecuta el dueño de la carpeta ($DUENO) o root." >&2; exit 1; }
+else
+  [ "$(id -u)" = 0 ] || { echo "Ejecútelo con sudo: sudo sh tools/actualizar.sh" >&2; exit 1; }
+fi
+como() { if [ "$DUENO" = root ] || [ "$(id -u)" != 0 ]; then "$@"; else runuser -u "$DUENO" -- "$@"; fi; }
 # El usuario de servicio no tiene carpeta personal donde git y npm puedan escribir
 export HOME="${SAT_HOME:-$DIR}"
 export npm_config_cache="${npm_config_cache:-$DIR/.npm}"
@@ -121,6 +130,11 @@ paso "Dependencias"
 como npm ci --no-audit --no-fund || volver "no se pudieron instalar las dependencias"
 paso "Compilando"
 como npm run build || volver "la compilación ha fallado"
+
+if [ "$SINREINICIO" = 1 ]; then
+  paso "Compilada la v$(version). Sin reiniciar: lo hace quien lo pidió."
+  exit 0
+fi
 
 if ! systemctl cat "$SERVICIO" >/dev/null 2>&1; then
   paso "Compilada la v$(version). No existe el servicio $SERVICIO: arránquela a mano (npm run start)."

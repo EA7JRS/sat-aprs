@@ -280,6 +280,16 @@ sudo systemctl status gpsd ntpsec aprx direwolf sat-aprs.service
 
 ## 🔄 Procedimiento de Actualización
 
+**Desde la consola** (Sistema → Equipo → tarjeta **Actualización**, con sesión de administrador), como en Navtex, Wefax, el rotor y el iGate APRS LoRa+:
+
+- *Buscar actualización* mira en GitHub y no cambia nada; *Actualizar ahora* descarga, compila y reinicia la consola (la página se recarga sola).
+- *Avisar cuando haya una versión nueva* (encendido de serie): la consola mira a los dos minutos de arrancar y cada seis horas, y pone un punto ámbar en la rueda de la cabecera.
+- *Modo* **Manual** (de serie) o **Automática**, con franja horaria (de serie de 03:00 a 05:00, hora local; puede cruzar la medianoche; con las dos horas iguales no instala). En automático instala dentro de la franja, con el reloj en hora, sin archivos del código tocados a mano y una sola vez por versión. Mientras se reinicia, la consola no contesta ni emite: elija la franja con eso en cuenta.
+- No usa privilegios: el usuario de servicio, dueño de la carpeta, ejecuta `sh tools/actualizar.sh --sin-reiniciar` (copia de seguridad, traer, compilar y vuelta atrás si la compilación falla) y al acabar el proceso termina para que systemd (`Restart=always`) lo arranque con la versión nueva. No hace la comprobación de arranque del actualizador con `sudo`. Fuera de systemd compila y pide reiniciar a mano.
+- Ajustes en `sat_actualizacion.json`; el detalle de la última actualización, en `sat_actualizacion.log`.
+
+**Desde el terminal:**
+
 Con una orden, también por SSH:
 
 ```bash

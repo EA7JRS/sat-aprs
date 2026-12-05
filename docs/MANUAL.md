@@ -631,6 +631,7 @@ El diario de cada servicio se ve desde su pantalla («Ver registro») o con `jou
 | :--- | :--- |
 | Ver si hay versión nueva | `sudo sh /opt/sat-aprs/tools/actualizar.sh --comprobar` |
 | Actualizar | `sudo sh /opt/sat-aprs/tools/actualizar.sh` |
+| Actualizar desde la consola | Sistema → Equipo → **Actualización** (administrador): buscar, avisar, y modo manual o automático con franja horaria |
 | Montar la consola o migrar desde una carpeta antigua | `sudo sh tools/instalar.sh [--desde /opt/sat-aprs.antiguo]` |
 | Registro en vivo | `journalctl -u sat-aprs -f` |
 | Reiniciar | `sudo systemctl restart sat-aprs` |

@@ -84,6 +84,7 @@ import { Aeronaves, emergenciaSquawk } from './server/adsb';
 import { EnlaceTcp } from './server/enlaceTcp';
 import { NTP_SIN_DATOS, consultarNtp } from './server/sistema/ntp';
 import { Historial, aCsv } from './server/sistema/historial';
+import { Actualizador } from './server/sistema/actualizacion';
 import { balizaPosicion, intervaloBalizaMs, validarPerfil, PerfilEstacion } from './server/estacion/baliza';
 import { Observacion, elegirObservacion, intervaloMeteoMs, leerArchivoWxnow, leerWeewx, parteMeteoAprs, validarParte } from './server/estacion/meteo';
 import { gcDistanceKm } from './server/formulas/geo';
@@ -7976,6 +7977,40 @@ app.post('/api/aprs/schedules/:id/trigger', (req, res) => {
   console.log(`[SCHEDULER] Manually triggering schedule: ${schedule.name}`);
   triggerSchedule(schedule);
   res.json({ success: true, schedule });
+});
+
+// ---------------------------------------------------------------------------
+// ACTUALIZACIÓN desde la consola (Sistema → Equipo): mirar si hay versión nueva,
+// avisar y actualizar a mano o sola dentro de una franja horaria. Leer lo ve
+// cualquiera; mirar, instalar y cambiar los ajustes, solo el administrador.
+// Al acabar una actualización el proceso termina y systemd lo arranca de nuevo.
+// ---------------------------------------------------------------------------
+const actualizador = new Actualizador(process.cwd(), pkg.version, () => {
+  console.log('[ACTUALIZACIÓN] Versión nueva compilada: la consola se reinicia para usarla.');
+  process.exit(75);
+});
+setInterval(() => { void actualizador.paso().catch(() => undefined); }, 30_000).unref();
+
+app.get('/api/system/update', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, ...actualizador.ver() });
+});
+
+app.post('/api/system/update/:que', (req, res) => {
+  if (!isAuthorizedRequest(req)) {
+    return res.status(403).json({ success: false, error: 'Solo el administrador puede actualizar la consola o cambiar cómo se actualiza.' });
+  }
+  const que = String(req.params.que);
+  if (que === 'settings') return res.json({ success: true, ...actualizador.ponerAjustes(req.body) });
+  if (!actualizador.estado.posible) {
+    return res.status(409).json({ success: false, error: 'Esta instalación no es un clon de git con tools/actualizar.sh: se actualiza a mano.' });
+  }
+  if (que === 'check') { void actualizador.comprobar(); return res.json({ success: true, ...actualizador.ver(), estado: 'mirando' }); }
+  if (que === 'install') {
+    if (!actualizador.instalar()) return res.status(409).json({ success: false, error: 'Ya hay una comprobación o una actualización en marcha.' });
+    return res.json({ success: true, ...actualizador.ver() });
+  }
+  return res.status(404).json({ success: false, error: 'No existe.' });
 });
 
 // GET journalctl logs for systemd service

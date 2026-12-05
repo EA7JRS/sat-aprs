@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminAccess from './AdminAccess';
 import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Moon, Sun, Clock, Power, Settings, Maximize, Minimize } from 'lucide-react';
 import { GPSDStatus, NTPSECStatus, TelemetryConfig, NucDiagnostics, NoaaSpaceAlert, PropagationData } from '../../types';
@@ -61,6 +61,16 @@ export default function ConsoleHeader({
   onUpdateConfig
 }: HeaderProps) {
   const [showSettings, setShowSettings] = useState(false);
+  // Aviso de versión nueva (Sistema → Equipo → Actualización): un punto en la rueda
+  const [versionNueva, setVersionNueva] = useState('');
+  useEffect(() => {
+    const mirar = () => fetch('/api/system/update').then((x) => x.ok ? x.json() : null)
+      .then((j) => setVersionNueva(j && j.posible && j.ajustes?.avisar && j.estado === 'disponible' && j.cambios > 0 ? String(j.disponible || '?') : ''))
+      .catch(() => undefined);
+    void mirar();
+    const t = setInterval(mirar, 600_000);
+    return () => clearInterval(t);
+  }, []);
   // Pantalla completa: el botón no sale en los navegadores que no la tienen (iPhone)
   const [completa, setCompleta] = useState(false);
   const hayCompleta = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
@@ -640,11 +650,12 @@ export default function ConsoleHeader({
         <button
           onClick={() => window.dispatchEvent(new CustomEvent('navigate-to-tab', { detail: { tab: 'engineering' } }))}
           className="p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border bg-slate-950/80 border-slate-800 text-slate-400 hover:text-emerald-400 hover:bg-slate-900 hover:border-emerald-500/50"
-          title="Configuración"
-          aria-label="Configuración"
+          title={versionNueva ? `Configuración · hay una versión nueva (${versionNueva}): Sistema → Equipo → Actualización` : 'Configuración'}
+          aria-label={versionNueva ? `Configuración. Hay una versión nueva: ${versionNueva}` : 'Configuración'}
           id="btn-settings"
         >
           <Settings size={15} />
+          {versionNueva && <span className="h-2 w-2 rounded-full bg-amber-400" id="aviso-version" aria-hidden="true" />}
         </button>
 
         {/* Light Mode (Modo Claro) Toggle Button */}

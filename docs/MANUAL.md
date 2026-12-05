@@ -614,6 +614,7 @@ En Cluster DX, toque la frecuencia del spot: el equipo sintoniza y el rotor gira
 | No se guardan los cambios | No es administrador, o no hay ninguno configurado (modo demostración) | «Acceder» con el token, o configure `SAT_ADMIN_TOKEN` |
 | No sé dónde va el token | El acceso de administrador está en la barra superior | «Entrar como administrador» y pegue el valor de `SAT_ADMIN_TOKEN` de `/opt/sat-aprs/.env` |
 | El actualizador dice «el puerto 3000 lo ocupa otro proceso» | Queda en marcha un servicio de la versión antigua (`sat-aprs-web`, pm2…) | `sudo sh tools/instalar.sh` retira los antiguos; o `sudo systemctl disable --now <nombre>` y `sudo sh tools/actualizar.sh --aqui` |
+| Al instalar sale «AVISO: está en una sesión de root» | Se lanzó `tools/instalar.sh` desde una sesión de root (`su -`, `sudo -i`) | Funciona, pero lo previsto es su usuario normal con `sudo`: `sudo sh tools/instalar.sh` |
 | «sudo: a password is required» al guardar un `.conf` o reiniciar un servicio | Falta el permiso del usuario de servicio | `sudo sh tools/instalar.sh` instala `/etc/sudoers.d/sat-aprs` |
 | APRS-IS «desconectado» con un servidor local (aprsc) | El servidor local está parado | `systemctl status aprsc`; la consola dice el motivo y reintenta cada minuto como mucho |
 | WeeWX: «en modo simulador» | `station_type = Simulator` en `weewx.conf` | Sus valores son inventados y la consola no los usa. Con una estación real: `weectl station reconfigure` |

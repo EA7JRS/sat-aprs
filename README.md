@@ -188,6 +188,31 @@ sudo apt install -y can-utils
 #      AIS-catcher (AIS): https://www.aiscatcher.org/quickstart
 ```
 
+<details>
+<summary><b>Hamlib más reciente desde GitHub (opcional)</b></summary>
+
+El `libhamlib-utils` de Debian basta para casi todo. Si su equipo o su rotor necesitan un modelo o una corrección que solo está en una versión posterior, se compila el de GitHub y se instala en `/usr/local`, sin quitar el de Debian. Con su usuario normal:
+
+```bash
+sudo apt install git build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev libreadline-dev
+sudo mkdir -p /opt/hamlib-src && sudo chown "$USER" /opt/hamlib-src
+git clone https://github.com/Hamlib/Hamlib.git /opt/hamlib-src
+cd /opt/hamlib-src
+git tag | sort -V | tail -3        # opcional: git checkout <la etiqueta más alta> para la última publicada; sin esto, la de desarrollo
+./bootstrap && ./configure --prefix=/usr/local
+make -j4
+sudo make install && sudo ldconfig
+which rigctld rotctld; rigctld --version
+```
+
+`which` debe dar `/usr/local/bin/…`. Reinicie después los `rigctld` / `rotctld` que tenga en marcha (y la caja APRS LoRa+ Rotor si está en el mismo equipo: `sudo systemctl restart aprs-lora-plus-rotor`) y compruebe que el número de modelo sigue siendo el mismo (`rigctl -l`, `rotctl -l`). La consola habla con ellos por TCP (4532 / 4533), así que no hay que tocar nada en ella.
+
+- **Actualizarlo:** `cd /opt/hamlib-src && git pull && make -j4 && sudo make install && sudo ldconfig`.
+- **Volver al de Debian:** `cd /opt/hamlib-src && sudo make uninstall && sudo ldconfig`.
+- WSJT-X, fldigi o JS8Call de los repositorios siguen con el Hamlib de Debian; no se rompen.
+
+</details>
+
 ---
 
 ### 🖥️ Fase 1: Despliegue de la Consola Web (Node.js)

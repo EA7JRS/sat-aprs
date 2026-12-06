@@ -198,7 +198,7 @@ La estación de radio en una pantalla. Cada panel dice qué le falta si no está
 
 #### Equipo (CAT)
 
-Con **Hamlib** (`rigctld`, de serie en `127.0.0.1:4532`) maneja cualquier equipo que Hamlib soporte.
+Con **Hamlib** (`rigctld`, de serie en `127.0.0.1:4532`) maneja cualquier equipo que Hamlib soporte. Si su equipo necesita un Hamlib más reciente que el de Debian, el README explica cómo compilar el de GitHub en `/usr/local` (Instalación → «Hamlib más reciente desde GitHub»).
 
 - Muestra la frecuencia, el modo, el VFO y el **S-meter** con la escala de colores IARU de los demás equipos APRS LoRa+.
 - Permite sintonizar, cambiar de modo y de VFO, y emitir con el **PTT**. El PTT pide confirmación y se suelta solo a los 3 minutos.

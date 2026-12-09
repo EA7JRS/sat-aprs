@@ -11,6 +11,7 @@
 //  · Un analizador descompone una trama pegada a mano: no la emite.
 // Vive en memoria: es lo último que ha pasado, no un archivo.
 
+import { nombreSimbolo } from '../core/simbolosAprs';
 import { isValidCallsign, parseTnc2 } from '../aprs';
 import { leerPosicionAprs } from '../aprsPosicion';
 import { LatLon, gcDistanceKm, gcInitialBearing } from '../formulas/geo';
@@ -181,7 +182,7 @@ export function analizarTrama(texto: string, estacion: LatLon | null): Analisis 
       if (p.clase !== 'estacion') campos.push({ nombre: p.clase === 'objeto' ? 'Objeto' : 'Ítem', valor: `${p.nombre}${p.baja ? ' (baja)' : ''}` });
       campos.push({ nombre: 'Latitud', valor: `${fmt(p.lat)}°` });
       campos.push({ nombre: 'Longitud', valor: `${fmt(p.lon)}°` });
-      campos.push({ nombre: 'Símbolo', valor: `${p.simbolo} (tabla «${p.simbolo[0]}», código «${p.simbolo[1]}»)` });
+      campos.push({ nombre: 'Símbolo', valor: `${p.simbolo}${nombreSimbolo(p.simbolo) ? ` · ${nombreSimbolo(p.simbolo)}` : ''} (tabla «${p.simbolo[0]}», código «${p.simbolo[1]}»)` });
       if (p.rumbo !== undefined && p.velocidadKmh !== undefined) campos.push({ nombre: 'Rumbo y velocidad', valor: `${Math.round(p.rumbo)}° · ${Math.round(p.velocidadKmh)} km/h` });
       const alt = /\/A=(-?\d{5,6})/.exec(t.info);
       if (alt) campos.push({ nombre: 'Altitud', valor: `${Math.round(Number(alt[1]) * 0.3048)} m` });

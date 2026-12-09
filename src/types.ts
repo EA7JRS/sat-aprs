@@ -620,21 +620,6 @@ export interface RegionalFireRisk {
   focosActivos: number;
 }
 
-export interface ScheduledNotification {
-  id: string;
-  type: 'drill' | 'status_update';
-  name: string;
-  message: string;
-  callsign: string;
-  scheduleType: 'once' | 'recurring';
-  targetTime?: string;
-  intervalMinutes?: number;
-  lastTriggered?: string;
-  nextTriggerTime: string;
-  status: 'active' | 'paused' | 'completed';
-  remarks?: string;
-}
-
 export interface NavareaWarning {
   id: string; // e.g., "NAV3-0145/26"
   navareaType: 'NAVTEX' | 'Inmarsat-C';

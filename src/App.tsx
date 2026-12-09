@@ -47,7 +47,6 @@ import {
   UserProfileManager
 } from './components';
 
-import AprsScheduler from './components/radio/AprsScheduler';
 import { DEFAULT_SOS_SETTINGS } from './components/emergency/SOSConfiguration';
 
 import { useAdminSession } from './utils/session';
@@ -1182,7 +1181,6 @@ export default function App() {
             {/* Programación de envíos, sondeos y umbrales */}
             <div className="lg:col-span-7 flex flex-col gap-4">
               <SyncScheduler config={data.config} onSaveConfig={handleSaveConfig} />
-              <AprsScheduler onScheduleTriggered={() => fetchTelemetry(true)} />
               <AlarmThresholds config={data.config} onSaveConfig={handleSaveConfig} />
             </div>
           </motion.div>

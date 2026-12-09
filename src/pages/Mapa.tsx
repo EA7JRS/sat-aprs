@@ -12,6 +12,7 @@ import { useAdminSession } from '../utils/session';
 import { TelemetryConfig } from '../types';
 import { vigenciaLegible, tituloAviso, haceCuanto } from '../utils/useAvisos';
 import { htmlSimbolo } from '../utils/simboloAprs';
+import { nombreSimbolo } from '../../server/core/simbolosAprs';
 
 interface AvisoMapa {
   id: string; tipo: string; gravedad: 'info' | 'amarillo' | 'naranja' | 'rojo'; titulo: string; detalle: string; fuente: string;
@@ -241,6 +242,7 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
       const color = x.via === 'RF' ? '#4ade80' : '#c084fc';
       const texto = globo(x.nombre, [
         x.clase === 'estacion' ? '' : `${x.clase === 'objeto' ? 'Objeto' : 'Ítem'} de ${x.origen}`,
+        nombreSimbolo(x.simbolo),
         x.comentario,
         `${x.via === 'RF' ? 'Oído por radio' : 'Recibido por APRS-IS'} · ${haceCuanto(x.ultima)}`,
       ]);

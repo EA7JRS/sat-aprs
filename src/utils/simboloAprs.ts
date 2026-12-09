@@ -4,8 +4,10 @@
 // Símbolos APRS del juego de aprs.fi (github.com/hessu/aprs-symbols, Heikki Hannikainen OH7LZB, sobre los
 // de WA8LMF, G4IDE y KH4G; licencias por símbolo en public/aprs-symbols/COPYRIGHT.md). Tres hojas de
 // 16 × 6 símbolos de 48 px: 0 = tabla primaria «/», 1 = alternativa «\», 2 = caracteres superpuestos,
-// todas en el orden «!» (0x21) … «~» (0x7E). Una tabla distinta de «/» y «\» es un superpuesto: el
-// símbolo de la tabla alternativa con ese carácter encima. Lo mismo que hace la app Android.
+// todas en el orden «!» (0x21) … «~» (0x7E). Una tabla 0-9 / A-Z es un superpuesto: el símbolo de la
+// tabla alternativa con ese carácter encima (APRS-Symbols.pdf de WB2OSZ, que usa estos mismos dibujos).
+
+import { esSuperpuesto } from '../../server/core/simbolosAprs';
 
 export interface Celda { hoja: 0 | 1 | 2; col: number; fila: number }
 export interface Simbolo { base: Celda; encima: Celda | null }
@@ -24,7 +26,7 @@ export function simboloAprs(texto: string | null | undefined): Simbolo | null {
   const tabla = texto[0], codigo = texto[1];
   const base = celda(tabla === '/' ? 0 : 1, codigo);
   if (!base) return null;
-  const superpuesto = /^[0-9A-Za-j]$/.test(tabla);
+  const superpuesto = esSuperpuesto(tabla);
   if (tabla !== '/' && tabla !== '\\' && !superpuesto) return null;
   return { base, encima: superpuesto ? celda(2, tabla) : null };
 }

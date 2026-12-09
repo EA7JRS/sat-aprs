@@ -23,5 +23,4 @@ export { default as AlarmThresholds } from './system/AlarmThresholds';
 export { default as Configurator } from './system/Configurator';
 export { default as HelpOverlay } from './system/HelpOverlay';
 export { default as DgtTrafficDatabase } from './system/DgtTrafficDatabase';
-export { default as UserProfileManager } from './system/UserProfileManager';
 export { default as AdminAccess } from './system/AdminAccess';

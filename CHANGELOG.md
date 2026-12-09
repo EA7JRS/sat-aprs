@@ -4,6 +4,11 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Sistema reorganizado: un dato, un sitio**, como la WebUI del iGate:
+  - **Sistema → Estación APRS** (antes Estación → Perfil): identidad, posición y baliza; es el único sitio donde se cambian.
+  - **Sistema → Conectividad**: estado de cada enlace, servidor APRS-IS y KISS de Direwolf, entradas AIS y ADS-B (antes al pie del mapa) y salida NMEA 2000.
+  - **Sistema → Configuración**: avisos, claves de servicios, sonido y archivos; ya no repite el indicativo, el passcode, la posición ni el servidor APRS-IS, y guarda solo lo que enseña.
+  - Fuera el gestor de perfiles del navegador (perfil del operador, «Mis estaciones», «Mis presets»), que guardaba en el navegador una segunda copia con valores inventados, y los ajustes que no usaba nadie (puerto de ais-catcher 5015, SSID de Winlink, retransmitir AIS).
 - **Nombres de los símbolos APRS** según la tabla de WB2OSZ (APRS-Symbols.pdf, diciembre de 2025), en español: en el globo de cada estación del mapa y en el analizador de tramas («/> · Coche»). Superpuestos solo 0-9 y A-Z, como dice la especificación.
 - **Fuera los simulacros y envíos programados** («Programar emisión» de Configuración, `/api/aprs/schedules`): no emitían nada, solo apuntaban en el registro. El archivo `scheduled_notifications.json` que pudiera quedar en el equipo ya no se usa y se puede borrar.
 - **Mapa: cada estación APRS con su símbolo**, el del juego de aprs.fi (hessu/aprs-symbols, como la app Android), con los superpuestos de la tabla alternativa (p. ej. un digipeater con una letra encima). Un aro alrededor sigue diciendo por dónde llegó: verde por radio y violeta por APRS-IS; redondo la estación y cuadrado el objeto o ítem. La estación propia sale con el símbolo de su configuración y aro azul. Lo que no trae un símbolo válido sigue como punto. Créditos y licencias en `public/aprs-symbols/COPYRIGHT.md`.

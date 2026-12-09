@@ -31,7 +31,6 @@ export const SECCIONES: Seccion[] = [
   {
     id: 'estacion', nombre: 'Estación', pantallas: [
       { id: 'monitor', nombre: 'Estación y meteo' },
-      { id: 'perfil', nombre: 'Perfil' },
       { id: 'weewx-pillar', nombre: 'WeeWX' },
     ],
   },
@@ -58,8 +57,9 @@ export const SECCIONES: Seccion[] = [
   {
     id: 'sistema', nombre: 'Sistema', pantallas: [
       { id: 'sistema', nombre: 'Equipo' },
-      { id: 'engineering', nombre: 'Configuración' },
+      { id: 'perfil', nombre: 'Estación APRS' },
       { id: 'conectividad', nombre: 'Conectividad' },
+      { id: 'engineering', nombre: 'Configuración' },
       { id: 'pruebas', nombre: 'Pruebas y simulación' },
     ],
   },

@@ -35,6 +35,8 @@ interface ConfigProps {
   gpsd?: GPSDStatus;
   /** Pestaña con la que se abre (p. ej. «profile» desde Estación → Perfil). */
   initialTab?: 'general' | 'direwolf' | 'weewx' | 'keys' | 'notifications' | 'files' | 'profile';
+  /** «estacion»: solo la estación APRS (Sistema → Estación APRS); «ajustes»: lo demás, sin la estación (Sistema → Configuración). */
+  vista?: 'estacion' | 'ajustes';
 }
 
 // Passcode de APRS-IS: el mismo cálculo que usa el servidor (server/aprs.ts)
@@ -42,10 +44,10 @@ export function calculateAprsPasscode(callsign: string): number {
   return passcodeDe(callsign);
 }
 
-export default function Configurator({ config, onSaveConfig, gpsd, initialTab }: ConfigProps) {
+export default function Configurator({ config, onSaveConfig, gpsd, initialTab, vista = 'ajustes' }: ConfigProps) {
   // Configurator Tabs
   type ConfigTab = 'general' | 'direwolf' | 'weewx' | 'keys' | 'notifications' | 'files' | 'profile';
-  const [activeTab, setActiveTab] = useState<ConfigTab>(initialTab ?? 'general');
+  const [activeTab, setActiveTab] = useState<ConfigTab>(vista === 'estacion' ? 'profile' : (initialTab && initialTab !== 'profile' ? initialTab : 'general'));
 
   // Guard Silence profile states
   const [guardSilence, setGuardSilence] = useState<GuardSilenceConfig>(() => getGuardSilenceConfig());
@@ -670,31 +672,13 @@ export default function Configurator({ config, onSaveConfig, gpsd, initialTab }:
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!isLatValid || !isLonValid) {
-      setMessage({
-        type: 'error',
-        text: 'No se puede consolidar la configuración. Por favor, introduzca coordenadas de latitud [-90 a 90] y longitud [-180 a 180] geográficamente válidas.'
-      });
-      return;
-    }
-
     setIsSaving(true);
     setMessage(null);
 
-    const updated: TelemetryConfig = {
-      callsign: callsign.toUpperCase().trim(),
-      aprsPasscode: aprsPasscode.trim(),
+    // Solo lo que enseña esta pantalla: el servidor mezcla campo a campo y no toca lo demás
+    const updated = {
       owmApiKey: owmApiKey.trim(),
       filterRadiusKm: Number(filterRadiusKm),
-      fallbackLat: Number(fallbackLat),
-      fallbackLon: Number(fallbackLon),
-      serverIp: serverIp.trim(),
-      aprscPort: Number(aprscPort),
-      kissTcpPort: Number(kissTcpPort),
-      frequencyLocalMhz: Number(frequencyLocalMhz),
-      aisCatcherPort: Number(aisCatcherPort),
-      aisShareRawAprs: Boolean(aisShareRawAprs),
-      winlinkSsid: winlinkSsid.trim().toUpperCase(),
       aemetApiKey: aemetApiKey.trim(),
       iqAirApiKey: iqAirApiKey.trim(),
       pollIntervalIca: Number(pollIntervalIca),
@@ -710,29 +694,10 @@ export default function Configurator({ config, onSaveConfig, gpsd, initialTab }:
       localThresholdTempMaxC: Number(localThresholdTempMaxC),
       localThresholdTempMinC: Number(localThresholdTempMinC),
       localThresholdRainMm: Number(localThresholdRainMm),
-      // Advanced APRS station configuration fields
-      aprsSsid: Number(aprsSsid),
-      aprsSymbolTable: aprsSymbolTable.trim(),
-      aprsSymbolCode: aprsSymbolCode.trim(),
-      aprsPath: aprsPath.trim(),
-      aprsPhgPower: Number(aprsPhgPower),
-      aprsPhgHeight: Number(aprsPhgHeight),
-      aprsPhgGain: Number(aprsPhgGain),
-      aprsPhgDirectivity: Number(aprsPhgDirectivity),
-      aprsBeaconInterval: Number(aprsBeaconInterval),
-      aprsSmartBeaconing: Boolean(aprsSmartBeaconing),
-      aprsSmartLowInterval: Number(aprsSmartLowInterval),
-      aprsSmartHighInterval: Number(aprsSmartHighInterval),
-      aprsSmartTurnAngle: Number(aprsSmartTurnAngle),
-      aprsSmartSlope: Number(aprsSmartSlope),
-      aprsStatusComment: aprsStatusComment.trim(),
-      aprsMiceMsgCode: Number(aprsMiceMsgCode),
-      aprsMiceOffset: Boolean(aprsMiceOffset),
-      aprsFilterQuery: aprsFilterQuery.trim(),
       terminalLogsRetention: Number(terminalLogsRetention) || 150
     };
 
-    const success = await onSaveConfig(updated);
+    const success = await onSaveConfig(updated as TelemetryConfig);
     if (success) {
       setMessage({ 
         type: 'success', 
@@ -899,25 +864,20 @@ LOGDIR /var/log/direwolf
           </div>
           <div>
             <h2 className="font-sans font-black text-xs tracking-widest uppercase text-slate-200">
-              Centro de Configuración y Gestión de Motores S.A.T.-APRS+
+              {vista === 'estacion' ? 'Estación APRS' : 'Configuración'}
             </h2>
             <p className="text-[10px] text-slate-500 font-mono mt-0.5">
-              Administración de Sockets AX.25 Direwolf • Estaciones de Datos WeeWX • Claves de Enlace
+              {vista === 'estacion' ? 'Identidad, posición y baliza de la estación: el único sitio donde se cambian' : 'Avisos, claves de servicios, sonido y archivos de configuración'}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminAccess />
-          <span className="text-[9px] bg-slate-900 text-amber-500 px-2.5 py-1 border border-slate-800 rounded-md font-mono font-bold tracking-widest uppercase">
-            Configuración Debian 13
-          </span>
-        </div>
+
       </div>
 
       {(
         <>
           {/* Tabs navigation list */}
-          <div className="flex flex-wrap gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-900/80">
+          {vista !== 'estacion' && <div className="flex flex-wrap gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-900/80">
             <button
               id="tab-config-general"
               type="button"
@@ -991,18 +951,7 @@ LOGDIR /var/log/direwolf
             </button>
 
 
-            <button
-              id="tab-config-profile"
-              type="button"
-              onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10.5px] font-mono font-bold uppercase transition-all cursor-pointer ml-auto bg-slate-900 border border-slate-800 ${
-                activeTab === 'profile' ? 'text-sky-400 border-sky-900 bg-slate-950' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <User size={13} />
-              Estación APRS
-            </button>
-          </div>
+          </div>}
 
           {/* GATING LOGIC OR TAB CONTENT */}
           {activeTab === 'profile' ? (
@@ -1540,103 +1489,11 @@ LOGDIR /var/log/direwolf
           <div className="space-y-4 font-sans">
             <div className="flex items-center gap-2 text-slate-400 border-b border-slate-900 pb-2">
               <Info size={14} className="text-amber-500" />
-              <span className="text-[10px] uppercase font-bold tracking-wider font-mono">Información de Identidad Operativa S.A.T.-APRS+ (REMER)</span>
+              <span className="text-[10px] uppercase font-bold tracking-wider font-mono">Ajustes generales</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Group Unit Identity info */}
-              <div className="bg-slate-900/40 border border-slate-900 p-4 rounded-xl space-y-3.5">
-                <span className="text-[9.5px] text-amber-500 uppercase font-black tracking-widest font-mono block">1. Identificación RF de S.A.T.-APRS+</span>
-                
-                <div className="space-y-1.5">
-                  <label htmlFor="input-callsign" className="text-slate-400 text-[10px] font-mono">Indicativo de Llamada / Callsign:</label>
-                  <input
-                    type="text"
-                    id="input-callsign"
-                    value={callsign}
-                    onChange={(e) => setCallsign(e.target.value)}
-                    placeholder="EA1URG-13"
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2.5 text-slate-100 text-xs font-bold font-mono focus:border-amber-500/30 focus:outline-none focus:ring-0"
-                  />
-                  <p className="text-[9px] text-slate-550 leading-relaxed font-mono">
-                    Indicativo oficial del radioaficionado o nodo REMER. Ej: EA1URG, EB1TR. El sufijo numérico (-13 para WX, -10 para Winlink) delimita el tipo de estación en la red APRS.
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center">
-                    <label htmlFor="input-passcode" className="text-slate-400 text-[10px] font-mono">APRS-IS Passcode:</label>
-                    <button
-                      type="button"
-                      id="btn-compute-passcode"
-                      onClick={handleApplyPasscode}
-                      className="text-[9.5px] text-emerald-400 bg-slate-950/60 hover:bg-slate-950 hover:text-emerald-300 font-mono border border-slate-800 px-2 py-0.5 rounded transition-all cursor-pointer"
-                    >
-                      Calcular Auto-Hash
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    id="input-passcode"
-                    value={aprsPasscode}
-                    onChange={(e) => setAprsPasscode(e.target.value)}
-                    placeholder="18023"
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2.5 text-slate-100 text-xs font-mono focus:border-amber-500/30 focus:outline-none focus:ring-0"
-                  />
-                  <div className="text-[9px] text-slate-500 leading-snug font-mono mt-1 flex justify-between">
-                    <span>Algoritmo de Hash actual:</span>
-                    <span>Computado: <strong className="text-emerald-400">{computedPasscode}</strong></span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Group Location & Fallback Coords */}
-              <div className="bg-slate-900/40 border border-slate-900 p-4 rounded-xl space-y-3.5">
-                <span className="text-[9.5px] text-amber-500 uppercase font-black tracking-widest font-mono block font-bold">2. Ubicación Física y Radio de Búsqueda</span>
-                
-                <div className="grid grid-cols-2 gap-3 font-mono">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label htmlFor="input-fallback-lat" className="text-slate-400 text-[10px]">Latitud Geodesia:</label>
-                      {!isLatValid && (
-                        <span className="text-[9px] text-red-500 font-bold animate-pulse">¡Inválido! [-90, 90]</span>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      step="any"
-                      id="input-fallback-lat"
-                      value={fallbackLat}
-                      onChange={(e) => setFallbackLat(e.target.value)}
-                      className={`w-full bg-slate-950 rounded-lg p-2.5 text-slate-100 text-xs focus:outline-none transition-all ${
-                        isLatValid 
-                          ? 'border border-slate-850 focus:border-amber-500/30' 
-                          : 'border border-red-500/70 ring-1 ring-red-500/20'
-                      }`}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label htmlFor="input-fallback-lon" className="text-slate-400 text-[10px]">Longitud Geodesia:</label>
-                      {!isLonValid && (
-                        <span className="text-[9px] text-red-500 font-bold animate-pulse">¡Inválido! [-180, 180]</span>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      step="any"
-                      id="input-fallback-lon"
-                      value={fallbackLon}
-                      onChange={(e) => setFallbackLon(e.target.value)}
-                      className={`w-full bg-slate-950 rounded-lg p-2.5 text-slate-100 text-xs focus:outline-none transition-all ${
-                        isLonValid 
-                          ? 'border border-slate-850 focus:border-amber-500/30' 
-                          : 'border border-red-500/70 ring-1 ring-red-500/20'
-                      }`}
-                    />
-                  </div>
-                </div>
-
+            <p className="text-[11px] text-slate-400">El indicativo, el passcode, la posición y la baliza están en <strong>Sistema → Estación APRS</strong>; el servidor APRS-IS, el KISS de Direwolf y las entradas AIS / ADS-B, en <strong>Sistema → Conectividad</strong>.</p>
+            <div className="bg-slate-900/40 border border-slate-900 p-4 rounded-xl space-y-3.5">
                 <div className="space-y-1.5">
                   <label htmlFor="input-filter-radius" className="text-slate-400 text-[10px] font-mono">Radio de Cobertura sísmica (kilómetros):</label>
                   <input
@@ -1650,45 +1507,6 @@ LOGDIR /var/log/direwolf
                     Filtra sismicidad reportada por el IGN u otras fuentes de alerta temprana para notificar si el epicentro cae dentro del radio del operador.
                   </p>
                 </div>
-              </div>
-            </div>
-            
-            {/* APRS servers global link */}
-            <div className="bg-slate-900/30 border border-slate-900 p-4 rounded-xl font-mono text-xs space-y-3">
-              <span className="text-[9.5px] text-amber-500 uppercase font-black tracking-widest block">3. Servidores de Enlace Tier-2 APRS-IS</span>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="input-server-ip" className="text-[10px] text-slate-400">Servidor Core APRS-IS:</label>
-                  <input
-                    type="text"
-                    id="input-server-ip"
-                    value={serverIp}
-                    onChange={(e) => setServerIp(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2 text-slate-100 text-xs focus:border-amber-500/30 focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="input-aprsc-port" className="text-[10px] text-slate-400">Puerto de Enlace:</label>
-                  <input
-                    type="number"
-                    id="input-aprsc-port"
-                    value={aprscPort}
-                    onChange={(e) => setAprscPort(Number(e.target.value) || 14580)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2 text-slate-100 text-xs focus:border-amber-500/30 focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="input-frequency-vhf" className="text-[10px] text-slate-400">Frecuencia Coordinación (MHz):</label>
-                  <input
-                    type="number"
-                    step="0.005"
-                    id="input-frequency-vhf"
-                    value={frequencyLocalMhz}
-                    onChange={(e) => setFrequencyLocalMhz(parseFloat(e.target.value) || 144.800)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2 text-slate-100 text-xs focus:border-amber-500/30 focus:outline-none"
-                  />
-                </div>
-              </div>
             </div>
 
             {/* TerminalLogs Buffer Retention Configuration Card */}
@@ -2190,49 +2008,6 @@ LOGDIR /var/log/direwolf
                     <p className="text-[8px] text-slate-500 font-mono mt-0.5">Alerta de lluvia torrencial acumulada.</p>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Extra ports (AIS, Winlink) */}
-            <div className="bg-slate-900/40 border border-slate-900 p-4 rounded-xl space-y-3.5 font-mono">
-              <span className="text-[9.5px] text-zinc-300 uppercase font-black tracking-widest block font-bold">Puertos de Receptores Secundarios (AIS Catcher & Winlink)</span>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="input-ais-catcher" className="text-slate-400 text-[10px]">Puerto UDP ais-catcher:</label>
-                  <input
-                    type="number"
-                    id="input-ais-catcher"
-                    value={aisCatcherPort}
-                    onChange={(e) => setAisCatcherPort(Number(e.target.value) || 5015)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2 text-slate-100 text-xs focus:border-zinc-500/40 focus:outline-none"
-                  />
-                  <p className="text-[8px] text-slate-500 font-mono mt-0.5">Servicio COMAR VHF de captura de buques por software SDR.</p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="input-winlink-ssid" className="text-slate-400 text-[10px]">SSID Pat Winlink de Correo:</label>
-                  <input
-                    type="text"
-                    id="input-winlink-ssid"
-                    value={winlinkSsid}
-                    onChange={(e) => setWinlinkSsid(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg p-2 text-slate-100 text-xs focus:border-zinc-500/40 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-950">
-                <input
-                  type="checkbox"
-                  id="check-ais-aprs"
-                  checked={aisShareRawAprs}
-                  onChange={(e) => setAisShareRawAprs(e.target.checked)}
-                  className="rounded border-slate-800 text-zinc-500 bg-slate-950 h-3.5 w-3.5 focus:ring-0 cursor-pointer"
-                />
-                <label htmlFor="check-ais-aprs" className="text-slate-300 text-[10px] cursor-pointer">
-                  Retransmitir barcos detectados (AIS) en formato APRS hacia la red local
-                </label>
               </div>
             </div>
 

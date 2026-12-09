@@ -20,6 +20,7 @@ import Salud from './pages/Salud';
 import Weewx from './pages/Weewx';
 import type { AprsPacket } from './utils/aprsPaquete';
 import Nmea2000Card from './components/Nmea2000Card';
+import Conectividad from './pages/Conectividad';
 import ResumenHF from './components/radio/ResumenHF';
 import MedidoresAire from './components/environment/MedidoresAire';
 import BoyasCercanas from './components/environment/BoyasCercanas';
@@ -43,8 +44,7 @@ import {
   SyncScheduler,
   NtpSyncStatus,
   HelpOverlay,
-  PropagacionMonitor,
-  UserProfileManager
+  PropagacionMonitor
 } from './components';
 
 import { DEFAULT_SOS_SETTINGS } from './components/emergency/SOSConfiguration';
@@ -977,7 +977,7 @@ export default function App() {
         ) : activeTab === 'radio-principal' ? (
           <RadioPrincipal config={data.config} onGuardar={(cambios) => handleSaveConfig(cambios as TelemetryConfig)} />
         ) : activeTab === 'perfil' ? (
-          <Configurator config={data.config} onSaveConfig={handleSaveConfig} gpsd={data.gpsd} initialTab="profile" />
+          <Configurator config={data.config} onSaveConfig={handleSaveConfig} gpsd={data.gpsd} vista="estacion" />
         ) : activeTab === 'monitor' ? (
           /* ESTACIÓN Y METEO: la meteorología de la estación. El tráfico está en Radio y los avisos en Avisos. */
           <motion.div
@@ -1094,14 +1094,9 @@ export default function App() {
         ) : activeTab === 'lora-plus' ? (
           <LoraPlus />
         ) : activeTab === 'conectividad' ? (
-          /* CONECTIVIDAD: emisión NMEA 2000 (SocketCAN) */
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-4"
-          >
-            <Nmea2000Card isAdmin={adminSession.isAdmin} showToast={showToast} />
-          </motion.div>
+          /* CONECTIVIDAD: todos los enlaces TCP / UDP y la salida NMEA 2000 */
+          <Conectividad config={data.config} onGuardar={(cambios) => handleSaveConfig(cambios as TelemetryConfig)}
+            nmea2000={<Nmea2000Card isAdmin={adminSession.isAdmin} showToast={showToast} />} />
         ) : activeTab === 'sistema' ? (
           /* DIÁGNOSTICOS Y CONTROL DE SISTEMA RED SAT */
           <motion.div
@@ -1125,7 +1120,6 @@ export default function App() {
               onUpdateConfig={handleSaveConfig}
             />
             </div>
-            <UserProfileManager />
             {/* Avisos sonoros y notificaciones del navegador */}
             <NotificationPanel 
               earthquakes={data.earthquakes} 
@@ -1159,23 +1153,6 @@ export default function App() {
             <div className="lg:col-span-5 flex flex-col gap-4">
               <Configurator config={data.config} onSaveConfig={handleSaveConfig} gpsd={data.gpsd} />
               
-              {/* Perfiles de Estación (Presets) */}
-              <UserProfileManager 
-                  defaultSubTab="presets"
-                  onApplyPreset={async (callsign, statusComment) => {
-                    const updated = {
-                      ...data.config,
-                      callsign: callsign,
-                      aprsStatusComment: statusComment
-                    };
-                    const success = await handleSaveConfig(updated);
-                    if (success) {
-                      showToast(`¡Preset aplicado! Estación configurada como ${callsign}`);
-                    } else {
-                      showToast(`Error al aplicar preset.`);
-                    }
-                  }}
-                />
             </div>
 
             {/* Programación de envíos, sondeos y umbrales */}

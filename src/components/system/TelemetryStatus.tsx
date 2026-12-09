@@ -8,7 +8,6 @@ import {
   Lock, Unlock, Save, FileText, RotateCcw, Info
 } from 'lucide-react';
 import { GPSDStatus, NTPSECStatus } from '../../types';
-import EnlacesEquipo from './EnlacesEquipo';
 import HistorialEquipo from './HistorialEquipo';
 import ActualizacionEquipo from './ActualizacionEquipo';
 
@@ -654,7 +653,6 @@ myloc       lat 4025.00N lon 00342.00W
       </div>
 
       {/* 2. Enlaces reales de la consola con los programas y equipos de la estación */}
-      <EnlacesEquipo />
       <HistorialEquipo />
       <ActualizacionEquipo />
 

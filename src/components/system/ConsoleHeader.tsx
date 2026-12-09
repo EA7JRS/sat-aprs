@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 import React, { useEffect, useState } from 'react';
-import AdminAccess from './AdminAccess';
-import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Moon, Sun, Clock, Power, Settings, Maximize, Minimize } from 'lucide-react';
+import { Radio, RefreshCw, Cpu, Disc, Server, Flame, Activity, Clock, Power } from 'lucide-react';
 import { GPSDStatus, NTPSECStatus, TelemetryConfig, NucDiagnostics, NoaaSpaceAlert, PropagationData } from '../../types';
-import { getSunriseSunset } from '../../utils/suncalc';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface HeaderProps {
@@ -14,19 +12,6 @@ interface HeaderProps {
   nucStats: NucDiagnostics;
   onRefresh: () => void;
   isRefreshing: boolean;
-  nightMode: boolean;
-  onToggleNightMode: () => void;
-  dayMode: boolean;
-  onToggleDayMode: () => void;
-  emergencyMode: boolean;
-  onToggleEmergencyMode: () => void;
-  nightModeAuto: boolean;
-  onToggleNightModeAuto: (val: boolean) => void;
-  nightModeUseSolar: boolean;
-  onToggleNightModeUseSolar: (val: boolean) => void;
-  startHour: number;
-  endHour: number;
-  onChangeHours: (start: number, end: number) => void;
   rtt?: number;
   noaaAlerts?: NoaaSpaceAlert[];
   isAdmin?: boolean;
@@ -41,48 +26,12 @@ export default function ConsoleHeader({
   nucStats, 
   onRefresh, 
   isRefreshing,
-  nightMode,
-  onToggleNightMode,
-  dayMode,
-  onToggleDayMode,
-  emergencyMode,
-  onToggleEmergencyMode,
-  nightModeAuto,
-  onToggleNightModeAuto,
-  nightModeUseSolar,
-  onToggleNightModeUseSolar,
-  startHour,
-  endHour,
-  onChangeHours,
   rtt,
   noaaAlerts = [],
   isAdmin = false,
   propagation,
   onUpdateConfig
 }: HeaderProps) {
-  const [showSettings, setShowSettings] = useState(false);
-  // Aviso de versión nueva (Sistema → Equipo → Actualización): un punto en la rueda
-  const [versionNueva, setVersionNueva] = useState('');
-  useEffect(() => {
-    const mirar = () => fetch('/api/system/update').then((x) => x.ok ? x.json() : null)
-      .then((j) => setVersionNueva(j && j.posible && j.ajustes?.avisar && j.estado === 'disponible' && j.cambios > 0 ? String(j.disponible || '?') : ''))
-      .catch(() => undefined);
-    void mirar();
-    const t = setInterval(mirar, 600_000);
-    return () => clearInterval(t);
-  }, []);
-  // Pantalla completa: el botón no sale en los navegadores que no la tienen (iPhone)
-  const [completa, setCompleta] = useState(false);
-  const hayCompleta = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
-  React.useEffect(() => {
-    const al = () => setCompleta(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', al);
-    return () => document.removeEventListener('fullscreenchange', al);
-  }, []);
-  const alternarCompleta = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else void document.documentElement.requestFullscreen().catch(() => {});
-  };
   const [showSolarStats, setShowSolarStats] = useState(false);
 
 
@@ -142,8 +91,6 @@ export default function ConsoleHeader({
   const utcTime = new Date().toISOString().slice(11, 19) + ' UTC';
   const localTime = new Date().toLocaleTimeString('es-ES', { hour12: false });
 
-  // Calculate dynamic solar sunrise and sunset times based on QTH coordinates
-  const solar = getSunriseSunset(gpsd.lat, gpsd.lon);
 
   // Calculate dynamic K-Index and radio propagation quality based on solar/geomagnetic NOAA alerts
   let calculatedKIndex = 2; // Baseline quiet state
@@ -607,7 +554,7 @@ export default function ConsoleHeader({
           </div>
         </div>
 
-        {/* Orden de la cabecera, como en Navtex, Wefax y el rotor: (estación), pantalla completa, configuración y aspecto */}
+        {/* Pantalla completa, configuración y aspecto están en la barra de arriba, como en Navtex, Wefax y el rotor */}
         {/* Master Power Switch (Encendido/Apagado de la Estación) */}
         <button
           onClick={() => {
@@ -629,271 +576,6 @@ export default function ConsoleHeader({
             {config.systemPower !== false ? 'Estación: ON' : 'Estación: STANDBY'}
           </span>
         </button>
-
-        {/* Pantalla completa */}
-        {hayCompleta && (
-          <button
-            onClick={alternarCompleta}
-            className={`p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border ${
-              completa ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-            }`}
-            title={completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            aria-label={completa ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            aria-pressed={completa}
-            id="btn-pantalla-completa"
-          >
-            {completa ? <Minimize size={15} /> : <Maximize size={15} />}
-          </button>
-        )}
-
-        {/* Configuración: atajo a la pantalla de ajustes (Sistema → Configuración) */}
-        <button
-          onClick={() => window.dispatchEvent(new CustomEvent('navigate-to-tab', { detail: { tab: 'engineering' } }))}
-          className="p-1.5 rounded-lg flex items-center gap-1.5 transition-all duration-300 cursor-pointer border bg-slate-950/80 border-slate-800 text-slate-400 hover:text-emerald-400 hover:bg-slate-900 hover:border-emerald-500/50"
-          title={versionNueva ? `Configuración · hay una versión nueva (${versionNueva}): Sistema → Equipo → Actualización` : 'Configuración'}
-          aria-label={versionNueva ? `Configuración. Hay una versión nueva: ${versionNueva}` : 'Configuración'}
-          id="btn-settings"
-        >
-          <Settings size={15} />
-          {versionNueva && <span className="h-2 w-2 rounded-full bg-amber-400" id="aviso-version" aria-hidden="true" />}
-        </button>
-
-        {/* Light Mode (Modo Claro) Toggle Button */}
-        <button
-          onClick={onToggleDayMode}
-          className={`p-1.5 rounded-lg flex items-center gap-1.5 transition-all cubic-bezier(0.4, 0, 0.2, 1) duration-300 cursor-pointer border ${
-            dayMode
-              ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
-              : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-          }`}
-          title={dayMode ? "Desactivar Modo Claro (Fondo Claro)" : "Activar Modo Claro (Fondo Claro)"}
-          id="btn-day-mode-toggle"
-        >
-          <Sun size={15} className={dayMode ? "text-amber-600 animate-spin-slow" : ""} />
-          <span className="text-xs font-bold font-sans px-0.5">Modo Claro</span>
-        </button>
-
-        {/* Emergency Mode (Modo Emergencia) Toggle Button */}
-        <button
-          onClick={onToggleEmergencyMode}
-          className={`p-1.5 rounded-lg flex items-center gap-1.5 transition-all cubic-bezier(0.4, 0, 0.2, 1) duration-300 cursor-pointer border ${
-            emergencyMode
-              ? 'bg-red-950 text-red-400 border-red-500/40 shadow-sm animate-pulse'
-              : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-900'
-          }`}
-          title={emergencyMode ? "Desactivar Modo Emergencia (Crimson)" : "Activar Modo Emergencia (Crimson)"}
-          id="btn-emergency-mode-toggle"
-        >
-          <Flame size={15} className={emergencyMode ? "text-red-500 animate-bounce" : ""} />
-          <span className="text-xs font-bold font-sans px-0.5">Emergencia</span>
-        </button>
-
-        {/* Night Mode Interactive Controller & Automations */}
-        <div className="relative" id="night-mode-controller-panel">
-          <div className="flex items-center gap-1 bg-slate-950/80 border border-slate-800 rounded-lg p-1">
-            {/* Quick Toggle Button */}
-            <button
-              onClick={onToggleNightMode}
-              className={`p-1.5 rounded-md flex items-center gap-1.5 transition-all cursor-pointer ${
-                nightMode
-                  ? 'bg-amber-950 text-amber-400 border border-amber-900/60'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-              title={nightMode ? "Desactivar Modo Noche" : "Activar Modo Noche"}
-              id="btn-night-mode-toggle"
-            >
-              <Moon size={15} className={nightMode ? "text-amber-400" : ""} />
-              <span className="text-xs font-bold font-sans px-0.5">Modo Noche</span>
-            </button>
-
-            {/* Config modal toggler */}
-            <button
-              onClick={() => setShowSettings(!showSettings)}
-              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                showSettings 
-                  ? 'bg-slate-800 text-slate-100' 
-                  : nightModeAuto 
-                    ? 'text-amber-500 hover:bg-slate-900' 
-                    : 'text-slate-500 hover:text-slate-300'
-              }`}
-              title="Programador Horario de Baja Iluminación"
-              id="btn-night-mode-config"
-            >
-              <Clock size={15} className={nightModeAuto ? 'animate-pulse' : ''} />
-            </button>
-          </div>
-
-          {showSettings && (
-            <div className="absolute right-0 mt-2 w-72 bg-slate-950 border border-slate-800 rounded-xl p-4 shadow-2xl z-50 animate-fadeIn text-slate-200">
-              <div className="flex items-center justify-between border-b border-slate-850 pb-2 mb-3">
-                <span className="text-xs font-bold flex items-center gap-2">
-                  <Moon size={14} className="text-amber-400" />
-                  <span>Filtro de Baja Iluminación</span>
-                </span>
-                <button 
-                  onClick={() => setShowSettings(false)}
-                  className="text-slate-400 hover:text-slate-200 text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full hover:bg-slate-900"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {/* MANUAL SELECTOR */}
-                <div className="flex items-center justify-between text-xs">
-                  <div>
-                    <span className="block font-semibold">Reducción de Brillo</span>
-                    <span className="text-[10.5px] text-slate-500 block">Esquema ámbar deslumbre cero</span>
-                  </div>
-                  <button
-                    onClick={onToggleNightMode}
-                    className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer relative ${
-                      nightMode ? 'bg-amber-500' : 'bg-slate-800'
-                    }`}
-                  >
-                    <div className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                      nightMode ? 'translate-x-4' : 'translate-x-0'
-                    }`} />
-                  </button>
-                </div>
-
-                {/* AUTOMATION TOGGLE */}
-                <div className="flex items-center justify-between text-xs border-t border-slate-900 pt-3">
-                  <div>
-                    <span className="block font-semibold">Sensor Automático Horario</span>
-                    <span className="text-[10.5px] text-slate-500 block">Cambia el modo según iluminación</span>
-                  </div>
-                  <button
-                    onClick={() => onToggleNightModeAuto(!nightModeAuto)}
-                    className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer relative ${
-                      nightModeAuto ? 'bg-emerald-500' : 'bg-slate-800'
-                    }`}
-                  >
-                    <div className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                      nightModeAuto ? 'translate-x-4' : 'translate-x-0'
-                    }`} />
-                  </button>
-                </div>
-
-                {nightModeAuto && (
-                  <>
-                    {/* AUTOMATION REFERENCE SELECTOR */}
-                    <div className="border-t border-slate-900 pt-3 space-y-1.5 text-xs">
-                      <span className="font-semibold text-slate-400 uppercase tracking-wider text-[9px] font-mono block">Algoritmo de Detección:</span>
-                      <div className="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => onToggleNightModeUseSolar(true)}
-                          className={`py-1 px-1.5 rounded text-[10px] font-bold transition-all cursor-pointer select-none flex items-center justify-center gap-1 ${
-                            nightModeUseSolar
-                              ? 'bg-amber-900 text-amber-200 border border-amber-800'
-                              : 'text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          <Sun size={11} className="text-amber-400 animate-pulse" />
-                          <span>Solar (Orto/Ocaso)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onToggleNightModeUseSolar(false)}
-                          className={`py-1 px-1.5 rounded text-[10px] font-bold transition-all cursor-pointer select-none flex items-center justify-center gap-1 ${
-                            !nightModeUseSolar
-                              ? 'bg-slate-800 text-slate-100 border border-slate-700'
-                              : 'text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          <Clock size={11} />
-                          <span>Horario Manual</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* RELEVANT PARAMETERS DISPLAY OR CONFIG */}
-                    {nightModeUseSolar ? (
-                      <div className="space-y-2 border-t border-slate-900 pt-3 text-[11px] font-sans">
-                        <span className="font-semibold text-slate-400 uppercase tracking-wider text-[9px] font-mono block text-center bg-slate-950/60 py-1 rounded">
-                          Cálculo Solar para QTH Activo
-                        </span>
-                        
-                        <div className="bg-slate-950/90 p-2.5 rounded-lg border border-slate-900 space-y-2">
-                          <div className="flex justify-between items-center text-[11.5px] text-slate-300">
-                            <span className="flex items-center gap-1.5">
-                              <Sun size={12} className="text-amber-400" />
-                              <span>Amanecer (Orto):</span>
-                            </span>
-                            <span className="font-mono font-bold text-amber-400 text-xs">{solar.sunriseStr} h</span>
-                          </div>
-                          
-                          <div className="flex justify-between items-center text-[11.5px] text-slate-300">
-                            <span className="flex items-center gap-1.5">
-                              <Moon size={12} className="text-indigo-400" />
-                              <span>Atardecer (Ocaso):</span>
-                            </span>
-                            <span className="font-mono font-bold text-indigo-400 text-xs">{solar.sunsetStr} h</span>
-                          </div>
-
-                          <div className="border-t border-slate-900/60 pt-1.5 text-[9.5px] text-slate-400 flex flex-col items-center">
-                            <span className="text-slate-500 text-[8px] uppercase tracking-wider mb-0.5">ESTACIÓN LOCATED VIA {gpsd.isFallback ? 'FIXED COORDS' : 'REAL GPSD'}</span>
-                            <span className="font-mono font-semibold bg-slate-900 px-1.5 py-0.5 rounded border border-slate-850">
-                              Lat: {gpsd.lat.toFixed(5)}° / Lon: {gpsd.lon.toFixed(5)}°
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-[10px] text-emerald-400 leading-relaxed bg-emerald-950/20 p-2 rounded-lg border border-emerald-900/35 font-sans flex items-center gap-1.5">
-                          <Disc size={10} className="animate-pulse text-emerald-400" />
-                          <span>Ajuste automático solar continuo al variar la ubicación o el día.</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 border-t border-slate-900 pt-3 text-[11px]">
-                        <span className="font-semibold text-slate-400 uppercase tracking-wider text-[9px] font-mono block">Rango Activo Programado:</span>
-                        
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                          <div>
-                            <label className="text-[10px] text-slate-500 block mb-1">Empieza (Atardecer)</label>
-                            <select
-                              value={startHour}
-                              onChange={(e) => onChangeHours(parseInt(e.target.value, 10), endHour)}
-                              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-300 text-[11px] font-mono focus:outline-none focus:border-amber-500"
-                            >
-                              {[16, 17, 18, 19, 20, 21, 22, 23].map(h => (
-                                <option key={h} value={h}>{h}:00 h</option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] text-slate-500 block mb-1">Termina (Amanecer)</label>
-                            <select
-                              value={endHour}
-                              onChange={(e) => onChangeHours(startHour, parseInt(e.target.value, 10))}
-                              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-300 text-[11px] font-mono focus:outline-none"
-                            >
-                              {[4, 5, 6, 7, 8, 9, 10, 11, 12].map(h => (
-                                <option key={h} value={h}>0{h}:00 h</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="text-[10px] text-slate-500 mt-2 leading-relaxed bg-slate-900/60 p-2.5 rounded-lg border border-slate-900/80 font-sans">
-                          ⏰ En base al reloj local, el sistema activará y desactivará el filtro automáticamente en el intervalo seleccionado.
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {/* ACCESO DE ADMINISTRADOR (token local, sin cuentas en la nube) */}
-                <div className="border-t border-slate-900 pt-3 flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-amber-500 font-sans">Administración</span>
-                  <AdminAccess />
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* Manual poll / sync trigger */}
         <button

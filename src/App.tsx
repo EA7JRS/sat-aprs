@@ -501,7 +501,6 @@ export default function App() {
   // El modo de emergencia es un aviso visual aparte y se impone al color elegido
   const dayMode = !emergencyMode && tema.efectivo === 'claro';
   const nightMode = !emergencyMode && tema.efectivo === 'tactico';
-  const nightModeAuto = tema.elegido === 'auto';
   const tactico = COLORES_TACTICO.find((c) => c.id === tema.colorTactico) ?? COLORES_TACTICO[0];
 
   // Automatic Version Updates S.A.T.-APRS+
@@ -606,30 +605,6 @@ export default function App() {
     }, 1000);
     return () => clearInterval(interval);
   }, [showUpdatePrompt, forceUpdate]);
-
-  const handleToggleDayMode = () => {
-    setEmergencyMode(false);
-    localStorage.setItem('emergencyMode', 'false');
-    tema.setElegido(dayMode ? 'oscuro' : 'claro');
-  };
-
-  const handleToggleNightMode = () => {
-    setEmergencyMode(false);
-    localStorage.setItem('emergencyMode', 'false');
-    tema.setElegido(nightMode ? 'oscuro' : 'tactico');
-  };
-
-  const handleToggleEmergencyMode = () => {
-    setEmergencyMode(prev => {
-      const newVal = !prev;
-      localStorage.setItem('emergencyMode', String(newVal));
-      return newVal;
-    });
-  };
-
-  const handleToggleNightModeAuto = (v: boolean) => {
-    tema.setElegido(v ? 'auto' : tema.efectivo);
-  };
 
   const handleToggleNightModeUseSolar = (v: boolean) => {
     setNightModeUseSolar(v);
@@ -925,7 +900,19 @@ export default function App() {
         version={pkg.version}
       />
       <div className="flex-1 min-w-0 flex flex-col">
-      <StatusBar config={data.config} gpsd={data.gpsd} ntp={data.ntp} txEnabled={adminSession.txEnabled} tema={tema.elegido} onTema={(t) => { setEmergencyMode(false); localStorage.setItem('emergencyMode', 'false'); tema.setElegido(t); }} colorTactico={tema.colorTactico} onColorTactico={tema.setColorTactico} />
+      <StatusBar config={data.config} gpsd={data.gpsd} ntp={data.ntp} txEnabled={adminSession.txEnabled} aspecto={{
+        tema: tema.elegido,
+        onTema: tema.setElegido,
+        colorTactico: tema.colorTactico,
+        onColorTactico: tema.setColorTactico,
+        emergencia: emergencyMode,
+        onEmergencia: (v) => { setEmergencyMode(v); localStorage.setItem('emergencyMode', String(v)); },
+        autoSolar: nightModeUseSolar,
+        onAutoSolar: handleToggleNightModeUseSolar,
+        horaInicio: startHour,
+        horaFin: endHour,
+        onHoras: handleChangeHours,
+      }} />
 
       {/* CENTRAL EMERGENCY & BROADCAST STATUS HUB */}
       {(rangeHazards > 0 || isEmergencyBroadcastActive) && (
@@ -1132,19 +1119,6 @@ export default function App() {
               nucStats={data.nucStats}
               onRefresh={() => fetchTelemetry()}
               isRefreshing={isRefreshing}
-              nightMode={nightMode}
-              onToggleNightMode={handleToggleNightMode}
-              dayMode={dayMode}
-              onToggleDayMode={handleToggleDayMode}
-              emergencyMode={emergencyMode}
-              onToggleEmergencyMode={handleToggleEmergencyMode}
-              nightModeAuto={nightModeAuto}
-              onToggleNightModeAuto={handleToggleNightModeAuto}
-              nightModeUseSolar={nightModeUseSolar}
-              onToggleNightModeUseSolar={handleToggleNightModeUseSolar}
-              startHour={startHour}
-              endHour={endHour}
-              onChangeHours={handleChangeHours}
               rtt={rtt !== null ? rtt : undefined}
               noaaAlerts={data.noaaAlerts}
               isAdmin={adminSession.isAdmin}

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Color de la consola. El usuario elige entre claro, oscuro, táctico (rojo de
-// baja luminosidad para no perder la visión nocturna), el del sistema o
-// automático; este último, por defecto, pone claro de día y oscuro de noche
+// Color de la consola. El usuario elige entre automático, claro, oscuro y
+// nocturno (el táctico, de baja luminosidad para no perder la visión nocturna,
+// en ámbar, rojo, verde o azul; el antiguo «Sistema» pasa a automático); este último, por defecto, pone claro de día y oscuro de noche
 // según el sol en la posición de la estación.
 import { useCallback, useEffect, useState } from 'react';
 import { getSunriseSunset, isNightTime } from './suncalc';
@@ -13,10 +13,9 @@ export type TemaEfectivo = 'claro' | 'oscuro' | 'tactico';
 
 export const TEMAS: Array<{ id: TemaElegido; nombre: string }> = [
   { id: 'auto', nombre: 'Automático' },
-  { id: 'sistema', nombre: 'Sistema' },
   { id: 'claro', nombre: 'Claro' },
   { id: 'oscuro', nombre: 'Oscuro' },
-  { id: 'tactico', nombre: 'Táctico' },
+  { id: 'tactico', nombre: 'Nocturno' },
 ];
 
 /** Color del tema táctico: cada uno es una gama única de baja luminosidad. */

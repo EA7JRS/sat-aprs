@@ -214,6 +214,27 @@ export class Barcos {
 }
 
 /** Clase de barco legible a partir del tipo AIS. */
+/**
+ * Grupo del barco para el mapa, como en las apps de AIS: Ro-Ro, carga seca, portacontenedores, tanques,
+ * pasaje, pesca, servicio, recreo, offshore y militar. Sale del «tipo de barco» del mensaje AIS 5 / 24,
+ * que no distingue un Ro-Ro ni un portacontenedores de otro carguero (todos son 70-79): esos dos solo
+ * los sabe una base de datos de buques, y aquí van con la carga. Offshore = 33 (dragado y trabajos
+ * submarinos). Sin tipo, o con uno que no encaja, «otros».
+ */
+export type CategoriaBarco = 'roro' | 'carga' | 'contenedor' | 'tanque' | 'pasaje' | 'pesca' | 'servicio' | 'recreo' | 'offshore' | 'militar' | 'otros';
+export function categoriaBarco(tipo: number | undefined): CategoriaBarco {
+  if (tipo === undefined || tipo === 0) return 'otros';
+  if (tipo === 30) return 'pesca';
+  if (tipo === 35) return 'militar';
+  if (tipo === 36 || tipo === 37) return 'recreo';
+  if (tipo === 33) return 'offshore';
+  if ([31, 32, 34, 50, 51, 52, 53, 54, 55, 58].includes(tipo)) return 'servicio';
+  if ((tipo >= 40 && tipo < 50) || (tipo >= 60 && tipo < 70)) return 'pasaje';
+  if (tipo >= 70 && tipo < 80) return 'carga';
+  if (tipo >= 80 && tipo < 90) return 'tanque';
+  return 'otros';
+}
+
 export function claseBarco(tipo: number | undefined): string {
   if (tipo === undefined || tipo === 0) return '';
   if (tipo === 30) return 'Pesquero';

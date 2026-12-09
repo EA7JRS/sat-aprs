@@ -79,7 +79,7 @@ import { aireAEvento, descargarCalidadAire } from './server/fuentes/calidadAire'
 import { MedidorAire, clasePm25, descargarMedidoresAire } from './server/fuentes/estacionesAire';
 import { EstacionesOidas } from './server/estaciones';
 import { ClienteAprsIs } from './server/aprsIs';
-import { Barcos, LectorAis, claseBarco } from './server/ais';
+import { Barcos, LectorAis, categoriaBarco, claseBarco } from './server/ais';
 import { Aeronaves, emergenciaSquawk } from './server/adsb';
 import { EnlaceTcp } from './server/enlaceTcp';
 import { NTP_SIN_DATOS, consultarNtp } from './server/sistema/ntp';
@@ -6747,7 +6747,7 @@ app.get('/api/mapa', (_req, res) => {
       simbolo: x.simbolo, comentario: x.comentario, via: x.via, ultima: x.ultima,
     })),
     ais: barcos.lista(ahora).slice(0, 2000).map((b) => ({
-      mmsi: b.mmsi, nombre: b.nombre || '', clase: claseBarco(b.tipoBarco), indicativo: b.indicativo || '', destino: b.destino || '',
+      mmsi: b.mmsi, nombre: b.nombre || '', clase: claseBarco(b.tipoBarco), categoria: categoriaBarco(b.tipoBarco), indicativo: b.indicativo || '', destino: b.destino || '',
       lat: Number(b.lat!.toFixed(5)), lon: Number(b.lon!.toFixed(5)), sog: b.sog ?? null, rumbo: b.cog ?? b.proa ?? null, ultima: b.ultima,
     })),
     adsb: aeronaves.lista(ahora).slice(0, 1500).map((a) => ({

@@ -4,6 +4,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Mapa: barcos por tipo**, con los colores de las apps de AIS: carga seca (verde), petroleros y tanques (rojo), pasaje (azul), pesca (naranja), servicio (cian), recreo (violeta), offshore (verde azulado), militar (gris con borde rojo) y sin tipo (gris). Cada grupo se enciende y se apaga con su interruptor (se recuerda en el navegador) y el globo dice el grupo. Ro-Ro y portacontenedores salen en la lista pero vacíos: el tipo de barco del AIS (70-79) no los distingue de otro carguero, y van en carga seca. Offshore es el tipo 33 (dragado y trabajos submarinos).
 - **Sistema reorganizado: un dato, un sitio**, como la WebUI del iGate:
   - **Sistema → Estación APRS** (antes Estación → Perfil): identidad, posición y baliza; es el único sitio donde se cambian.
   - **Sistema → Conectividad**: estado de cada enlace, servidor APRS-IS y KISS de Direwolf, entradas AIS y ADS-B (antes al pie del mapa) y salida NMEA 2000.

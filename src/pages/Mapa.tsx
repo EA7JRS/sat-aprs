@@ -19,7 +19,7 @@ interface AvisoMapa {
 }
 interface Incidencia { id: string; tipo: string; carretera: string; poblacion: string; provincia: string; nivel: string; descripcion: string; lat: number; lon: number }
 interface EstacionAprs { nombre: string; origen: string; clase: 'estacion' | 'objeto' | 'item'; lat: number; lon: number; simbolo: string; comentario: string; via: 'RF' | 'IS'; ultima: number }
-interface BarcoMapa { mmsi: number; nombre: string; clase: string; indicativo: string; destino: string; lat: number; lon: number; sog: number | null; rumbo: number | null; ultima: number }
+interface BarcoMapa { mmsi: number; nombre: string; clase: string; categoria?: CategoriaBarco; indicativo: string; destino: string; lat: number; lon: number; sog: number | null; rumbo: number | null; ultima: number }
 interface AvionMapa { hex: string; vuelo: string; lat: number; lon: number; altitud: number | null; velocidad: number | null; rumbo: number | null; squawk: string; emergencia: string; enTierra: boolean; ultima: number }
 interface EstacionNavtexMapa { nombre: string; pais: string; letra: string; khz: number; lat: number; lon: number; horas: string[]; alcanceMn: number | null; mn: number | null; enAlcance: boolean; seguida: boolean }
 interface DatosMapa {
@@ -38,11 +38,29 @@ type IdCapa = 'estacion' | 'avisos' | 'aprs' | 'ais' | 'adsb' | 'trafico' | 'nav
 const COLOR_NIVEL: Record<string, string> = { rojo: '#f87171', naranja: '#fb923c', amarillo: '#fde047', info: '#94a3b8' };
 const COLOR_TRAFICO: Record<string, string> = { NEGRO: '#0f172a', ROJO: '#f87171', AMARILLO: '#fde047', VERDE: '#4ade80' };
 
+/** Grupos de barcos, colores y nombres (los de las apps de AIS). Ro-Ro y portacontenedores no se distinguen por el
+ *  tipo AIS: el servidor los deja en carga (server/ais.ts, categoriaBarco). */
+type CategoriaBarco = 'roro' | 'carga' | 'contenedor' | 'tanque' | 'pasaje' | 'pesca' | 'servicio' | 'recreo' | 'offshore' | 'militar' | 'otros';
+const CATEGORIAS: Array<{ id: CategoriaBarco; nombre: string; relleno: string; borde: string; nota?: string }> = [
+  { id: 'roro', nombre: 'Ro-Ro', relleno: '#14737b', borde: '#0b3f44', nota: 'el tipo AIS no lo distingue: va en carga seca' },
+  { id: 'carga', nombre: 'Carga seca', relleno: '#8ef08e', borde: '#1d7a1d' },
+  { id: 'contenedor', nombre: 'Portacontenedores', relleno: '#ffc61a', borde: '#a8790a', nota: 'el tipo AIS no lo distingue: va en carga seca' },
+  { id: 'tanque', nombre: 'Petroleros y tanques', relleno: '#ff2a1a', borde: '#8a0d05' },
+  { id: 'pasaje', nombre: 'Pasaje', relleno: '#1a5cff', borde: '#0a2a99' },
+  { id: 'pesca', nombre: 'Pesca', relleno: '#f7987a', borde: '#8a3a1e' },
+  { id: 'servicio', nombre: 'Servicio', relleno: '#22f0f0', borde: '#0e8080' },
+  { id: 'recreo', nombre: 'Recreo', relleno: '#dd33ff', borde: '#7a1a8f' },
+  { id: 'offshore', nombre: 'Offshore', relleno: '#2ab3c4', borde: '#12656f' },
+  { id: 'militar', nombre: 'Militar', relleno: '#343a40', borde: '#e5484d' },
+  { id: 'otros', nombre: 'Sin tipo u otros', relleno: '#94a3b8', borde: '#334155' },
+];
+const CATEGORIA = Object.fromEntries(CATEGORIAS.map((c) => [c.id, c])) as Record<CategoriaBarco, typeof CATEGORIAS[number]>;
+
 /** Flecha orientada al rumbo (solo números y colores fijos en el HTML); sin rumbo, un punto. */
-function flecha(color: string, rumbo: number | null, lado: number): L.DivIcon {
+function flecha(color: string, rumbo: number | null, lado: number, borde = '#0f172a'): L.DivIcon {
   const forma = rumbo === null
-    ? `<circle cx="12" cy="12" r="6" fill="${color}" stroke="#0f172a" stroke-width="2"/>`
-    : `<path d="M12 2 19 21 12 16.5 5 21Z" fill="${color}" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round" transform="rotate(${Math.round(rumbo)} 12 12)"/>`;
+    ? `<circle cx="12" cy="12" r="6" fill="${color}" stroke="${borde}" stroke-width="2"/>`
+    : `<path d="M12 2 19 21 12 16.5 5 21Z" fill="${color}" stroke="${borde}" stroke-width="1.6" stroke-linejoin="round" transform="rotate(${Math.round(rumbo)} 12 12)"/>`;
   return L.divIcon({ className: '', iconSize: [lado, lado], iconAnchor: [lado / 2, lado / 2], html: `<svg viewBox="0 0 24 24" width="${lado}" height="${lado}" aria-hidden="true">${forma}</svg>` });
 }
 
@@ -67,6 +85,16 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
   const centrado = useRef(false);
   const [datos, setDatos] = useState<DatosMapa | null>(null);
   const [error, setError] = useState(false);
+  // Grupos de barcos que se ven (todos de serie); se recuerda en este navegador
+  const [tiposAis, setTiposAis] = useState<Record<CategoriaBarco, boolean>>(() => {
+    const todos = Object.fromEntries(CATEGORIAS.map((c) => [c.id, true])) as Record<CategoriaBarco, boolean>;
+    try { return { ...todos, ...JSON.parse(localStorage.getItem('sat_mapa_ais_tipos') || '{}') }; } catch { return todos; }
+  });
+  const ponerTipoAis = (id: CategoriaBarco, si: boolean) => setTiposAis((t) => {
+    const n = { ...t, [id]: si };
+    try { localStorage.setItem('sat_mapa_ais_tipos', JSON.stringify(n)); } catch { /* solo esta sesión */ }
+    return n;
+  });
   const [visibles, setVisibles] = useState<Record<IdCapa, boolean>>(() => {
     try {
       return { estacion: true, avisos: true, aprs: true, ais: true, adsb: true, trafico: false, navtex: false, ...JSON.parse(localStorage.getItem('sat_mapa_capas') || '{}') };
@@ -178,9 +206,11 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
 
     // AIS (azul) y ADS-B (ámbar): una flecha orientada al rumbo, o un punto si no se conoce
     for (const b of datos.ais || []) {
-      L.marker([b.lat, b.lon], { icon: flecha('#38bdf8', b.rumbo, 16) })
+      const cat = CATEGORIA[b.categoria ?? 'otros'] ?? CATEGORIA.otros;
+      if (!tiposAis[cat.id]) continue;
+      L.marker([b.lat, b.lon], { icon: flecha(cat.relleno, b.rumbo, 18, cat.borde) })
         .bindPopup(globo(b.nombre || `MMSI ${b.mmsi}`, [
-          [b.clase, b.indicativo, `MMSI ${b.mmsi}`].filter(Boolean).join(' · '),
+          [cat.nombre, b.clase && b.clase !== cat.nombre ? b.clase : '', b.indicativo, `MMSI ${b.mmsi}`].filter(Boolean).join(' · '),
           [b.sog !== null ? `${b.sog.toFixed(1)} nudos` : '', b.rumbo !== null ? `rumbo ${Math.round(b.rumbo)}°` : ''].filter(Boolean).join(' · '),
           b.destino ? `Destino: ${b.destino}` : '',
           `AIS · ${haceCuanto(b.ultima)}`,
@@ -226,7 +256,7 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
       m.setView([e.lat, e.lon], 8);
       centrado.current = true;
     }
-  }, [datos]);
+  }, [datos, tiposAis]);
 
   // Mostrar u ocultar capas
   useEffect(() => {
@@ -279,10 +309,31 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-green-400 mr-1.5" />Oído por radio</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-purple-400 mr-1.5" />Recibido por APRS-IS</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 bg-slate-400 mr-1.5" />Objetos (cuadrados)</span>
-          <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-sky-400 mr-1.5" />Barcos (AIS)</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-amber-400 mr-1.5" />Aeronaves (ADS-B)</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rotate-45 bg-teal-400 mr-1.5" />Estaciones NAVTEX (rellenas: en alcance)</span>
         </p>
+      )}
+
+      {visibles.ais && (
+        <details className="bg-slate-900 border border-slate-800 rounded-xl" id="ais-tipos">
+          <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-slate-100 min-h-[44px] flex items-center">
+            Barcos por tipo <span className="ml-2 font-normal text-slate-400">· {CATEGORIAS.filter((c) => tiposAis[c.id]).length} de {CATEGORIAS.length} a la vista</span>
+          </summary>
+          <ul className="px-2 pb-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-2">
+            {CATEGORIAS.map((c) => {
+              const n = (datos?.ais || []).filter((b) => (b.categoria ?? 'otros') === c.id).length;
+              return (
+                <li key={c.id}>
+                  <label className="flex items-center gap-3 rounded-lg px-2 py-1.5 min-h-[44px] cursor-pointer hover:bg-slate-850" title={c.nota || ''}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 19 21 12 16.5 5 21Z" fill={c.relleno} stroke={c.borde} strokeWidth="1.6" strokeLinejoin="round" transform="rotate(45 12 12)" /></svg>
+                    <span className="flex-1 text-sm text-slate-100">{c.nombre} <span className="text-slate-400">· {n}</span>{c.nota && <small className="block text-xs text-slate-400">{c.nota}</small>}</span>
+                    <input type="checkbox" role="switch" className="h-5 w-9 accent-sky-500 cursor-pointer" checked={tiposAis[c.id]} onChange={(e) => ponerTipoAis(c.id, e.target.checked)} aria-label={`Ver ${c.nombre}`} data-tipo={c.id} />
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
 
       <div

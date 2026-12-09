@@ -432,7 +432,7 @@ function Ajustes({ datos, config, admin, onGuardar, onCambio, onAviso }: { datos
         </form>
       )}
       {registro !== null && <pre className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[12px] font-mono text-slate-300 max-h-72 overflow-auto whitespace-pre-wrap">{registro}</pre>}
-      <p className="text-[13px] text-slate-400">El indicativo, la contraseña de Winlink y los alias se configuran en Pat (Sistema → Configuración → «Archivos .conf Debian», o su propia web).</p>
+      <p className="text-[13px] text-slate-400">El indicativo, la contraseña de Winlink y los alias se configuran en Pat (Ajustes → Configuración → «Archivos .conf Debian», o su propia web).</p>
     </Tarjeta>
   );
 }

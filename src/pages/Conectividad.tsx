@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Sistema · Conectividad: todo lo que la consola recibe o envía por TCP / UDP, en un solo sitio,
+// Ajustes · Conectividad: todo lo que la consola recibe o envía por TCP / UDP, en un solo sitio,
 // como la pestaña Conectividad de la WebUI del iGate APRS LoRa+: el estado de cada enlace, el
 // servidor APRS-IS y el KISS de Direwolf, las entradas AIS y ADS-B y la salida NMEA 2000.
 import React, { useState } from 'react';
@@ -41,7 +41,7 @@ function AprsIsKiss({ config, onGuardar }: { config: TelemetryConfig; onGuardar:
       </div>
       <p className="text-[13px] text-slate-400">
         El servidor APRS-IS al que se conecta la consola (el aprsc de este equipo o uno de la red; puerto 14580 de serie). El indicativo y el
-        passcode con que se identifica están en Sistema → Estación APRS. El KISS TCP es el de Direwolf en este mismo equipo (8001 de serie).
+        passcode con que se identifica están en Ajustes → Estación APRS. El KISS TCP es el de Direwolf en este mismo equipo (8001 de serie).
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" id="con-aprsis-guardar" onClick={guardar} disabled={!session.isAdmin || !valido}

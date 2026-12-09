@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Navegación de la consola: seis secciones, cada una con sus pantallas.
+// Navegación de la consola: grupos con sus pantallas, como la columna de la WebUI del rotor APRS LoRa+
+// (en el escritorio se ven todos los grupos con sus pantallas; en el móvil, el grupo y sus pestañas).
 // Es el único sitio donde se decide qué va dónde.
 
 export type Pantalla =
@@ -12,7 +13,7 @@ export type Pantalla =
   | 'radio-principal' | 'direwolf-pillar' | 'aprx-pillar' | 'wx3in1' | 'lora-plus' | 'aprs-adaptor' | 'pat-pillar' | 'maritimo'
   | 'sistema' | 'engineering' | 'conectividad' | 'pruebas';
 
-export type IdSeccion = 'inicio' | 'avisos' | 'estacion' | 'mapa' | 'radio' | 'sistema';
+export type IdSeccion = 'inicio' | 'avisos' | 'estacion' | 'mapa' | 'radio' | 'ajustes' | 'sistema';
 
 export interface Seccion {
   id: IdSeccion;
@@ -29,12 +30,6 @@ export const SECCIONES: Seccion[] = [
     ],
   },
   {
-    id: 'estacion', nombre: 'Estación', pantallas: [
-      { id: 'monitor', nombre: 'Estación y meteo' },
-      { id: 'weewx-pillar', nombre: 'WeeWX' },
-    ],
-  },
-  {
     id: 'mapa', nombre: 'Mapa', pantallas: [
       { id: 'mapa', nombre: 'Mapa' },
       { id: 'dgt', nombre: 'Tráfico' },
@@ -44,22 +39,32 @@ export const SECCIONES: Seccion[] = [
   {
     id: 'radio', nombre: 'Radio', pantallas: [
       { id: 'radio-principal', nombre: 'Principal' },
-      { id: 'direwolf-pillar', nombre: 'Direwolf' },
+      { id: 'aprs-adaptor', nombre: 'Tramas APRS' },
       { id: 'propagacion', nombre: 'HF y propagación' },
+      { id: 'maritimo', nombre: 'NAVTEX e Inmarsat' },
+      { id: 'pat-pillar', nombre: 'Winlink' },
+    ],
+  },
+  {
+    id: 'estacion', nombre: 'Estación', pantallas: [
+      { id: 'monitor', nombre: 'Estación y meteo' },
+      { id: 'direwolf-pillar', nombre: 'Direwolf' },
       { id: 'aprx-pillar', nombre: 'aprx' },
+      { id: 'weewx-pillar', nombre: 'WeeWX' },
       { id: 'wx3in1', nombre: 'WX3in1' },
       { id: 'lora-plus', nombre: 'APRS LoRa+' },
-      { id: 'aprs-adaptor', nombre: 'Tramas APRS' },
-      { id: 'pat-pillar', nombre: 'Winlink' },
-      { id: 'maritimo', nombre: 'NAVTEX e Inmarsat' },
+    ],
+  },
+  {
+    id: 'ajustes', nombre: 'Ajustes', pantallas: [
+      { id: 'perfil', nombre: 'Estación APRS' },
+      { id: 'conectividad', nombre: 'Conectividad' },
+      { id: 'engineering', nombre: 'Configuración' },
     ],
   },
   {
     id: 'sistema', nombre: 'Sistema', pantallas: [
       { id: 'sistema', nombre: 'Equipo' },
-      { id: 'perfil', nombre: 'Estación APRS' },
-      { id: 'conectividad', nombre: 'Conectividad' },
-      { id: 'engineering', nombre: 'Configuración' },
       { id: 'pruebas', nombre: 'Pruebas y simulación' },
     ],
   },

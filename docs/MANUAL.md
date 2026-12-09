@@ -44,7 +44,14 @@ Los mensajes APRS, el correo de Winlink y los detalles de las estaciones del gru
 
 ### Moverse por la consola
 
-- **Seis secciones** en la barra lateral (abajo en el móvil): Inicio, Avisos, Estación, Mapa, Radio y Sistema. Cada una tiene sus pantallas en pestañas.
+- **Columna de la izquierda**, como la de la WebUI del rotor APRS LoRa+: cada grupo con su nombre y todas sus pantallas debajo. En el móvil, una fila con los grupos y las pantallas en pestañas.
+  - **Inicio**.
+  - **Avisos**: En vigor, Salud.
+  - **Mapa**: Mapa, Tráfico, Boyas.
+  - **Radio**: Principal, Tramas APRS, HF y propagación, NAVTEX e Inmarsat, Winlink.
+  - **Estación**: Estación y meteo, Direwolf, aprx, WeeWX, WX3in1, APRS LoRa+.
+  - **Ajustes**: Estación APRS (identidad, posición y baliza), Conectividad (todo lo que va por TCP / UDP) y Configuración (avisos, claves de servicios, sonido y archivos). Cada dato se cambia en un solo sitio.
+  - **Sistema**: Equipo (estado y actualización), Pruebas y simulación.
 - **Barra de estado** (arriba): indicativo y las alertas de la estación, como «Emisión desactivada», «APRS-IS sin sesión», «RF sin Direwolf», «Posición fija» u «Hora sin sincronizar». Cada una indica dónde se arregla.
 - **Color**: automático (sigue la hora del sol), del sistema, claro, oscuro o **táctico** (ámbar, rojo, verde o azul) para operar de noche sin perder la visión nocturna.
 - Todas las horas de radio van en **UTC**.
@@ -56,10 +63,10 @@ Los mensajes APRS, el correo de Winlink y los detalles de las estaciones del gru
 | Paso | Dónde | Qué |
 | :--- | :--- | :--- |
 | 1 | `.env` | `SAT_ADMIN_TOKEN` (o `SAT_TRUST_LOCALHOST=on`). Deje `SAT_APRS_TX=off` hasta el paso 8. |
-| 2 | Estación → Perfil | Indicativo y SSID, passcode de APRS-IS, posición (GPS, coordenadas o locator), símbolo, PHG, comentario y ruta. |
-| 3 | Sistema → Configuración | Claves de API opcionales (AEMET, OpenWeatherMap…). Sin ellas la meteorología sale de Open-Meteo. |
+| 2 | Ajustes → Estación APRS | Indicativo y SSID, passcode de APRS-IS, posición (GPS, coordenadas o locator), símbolo, PHG, comentario y ruta. |
+| 3 | Ajustes → Configuración | Claves de API opcionales (AEMET, OpenWeatherMap…). Sin ellas la meteorología sale de Open-Meteo. |
 | 4 | Avisos → En vigor | Abra un aviso y ajuste las **reglas** de su tipo: radio en km, nivel mínimo y cada cuánto se repite. |
-| 5 | Equipo (fuera de la consola) | gpsd con el GPS, ntpsec, Direwolf con `KISSPORT 8001` y `LOGDIR /var/log/direwolf`, aprx con `rflog`. Compruebe en Radio → Direwolf y Radio → aprx que se ven en marcha. |
+| 5 | Equipo (fuera de la consola) | gpsd con el GPS, ntpsec, Direwolf con `KISSPORT 8001` y `LOGDIR /var/log/direwolf`, aprx con `rflog`. Compruebe en Estación → Direwolf y Estación → aprx que se ven en marcha. |
 | 6 | Radio → Principal | Conecte lo que tenga: equipo (rigctld), rotor (rotctld o la caja APRS LoRa+ Rotor), cluster DX, cuenta de DAPNET, satélites favoritos y grupo ARTS. |
 | 7 | Inicio | Revise que las fuentes responden y que la posición y la hora son las reales. |
 | 8 | `.env` | Con todo comprobado, `SAT_APRS_TX=on` y reinicie el servicio (`sudo systemctl restart sat-aprs`). |
@@ -99,7 +106,7 @@ Al abrir un aviso:
   | Focos de calor (FIRMS) | 50 km | nivel naranja | — |
   | Clima espacial (NOAA) | — | escala R, S o G 2 | — |
   | Calidad del aire (CAMS) | — | nivel naranja | — |
-  | Umbrales de la estación | en la estación | viento 20 kn, calor 35 °C, frío 5 °C, lluvia 10 mm/h | un aviso por tipo y día; se activa en Sistema → Configuración → Claves API |
+  | Umbrales de la estación | en la estación | viento 20 kn, calor 35 °C, frío 5 °C, lluvia 10 mm/h | un aviso por tipo y día; se activa en Ajustes → Configuración → Claves API |
   | Pronóstico (WeatherAPI) | en la estación | sus avisos oficiales; viento 25 kn, helada 0 °C, lluvia 20 mm al día | hasta 3 días; necesita la clave de WeatherAPI |
   | MeteoAlarm | las zonas que se siguen | nivel amarillo | se repite cada 60 min; con AEMET activado no repite las zonas de España |
   | Ciclones tropicales (NHC) | 1000 km | nivel amarillo (depresión), naranja (tormenta), rojo (huracán) | se repite cada 3 h |
@@ -112,7 +119,7 @@ Al abrir un aviso:
   | Áreas quemadas (EFFIS) | 100 km | amarillo; naranja desde 500 ha, rojo desde 5000 ha | perímetros cartografiados en los últimos 10 días |
   | NASA EONET | 300 km | todo entra en amarillo | inundaciones, tormentas severas, volcanes, deslizamientos e incendios abiertos |
 
-  MeteoAlarm, ciclones, radiactividad, EMSC, EFFIS, NWS y EONET vienen apagadas y se encienden en **Sistema → Configuración → Claves API & Puertos → Más fuentes de avisos**:
+  MeteoAlarm, ciclones, radiactividad, EMSC, EFFIS, NWS y EONET vienen apagadas y se encienden en **Ajustes → Configuración → Claves API & Puertos → Más fuentes de avisos**:
   - **MeteoAlarm** (EUMETNET): avisos oficiales de los servicios meteorológicos europeos, sin clave. Su feed no trae el contorno de las zonas, así que se indica qué zonas sigue la estación: por su código EMMA_ID (`PT014`) o por una parte del nombre (`Algarve`). La pantalla muestra las zonas que han tenido aviso, para elegirlas con un toque. Útil cerca de la frontera (Portugal, Francia, Andorra) o si AEMET está apagado.
   - **Ciclones tropicales** del Centro Nacional de Huracanes de EE. UU. (`CurrentStorms.json`): clase, intensidad, presión y posición del último aviso; el objeto APRS va en el centro del ciclón.
   - **EMSC** (Centro Sismológico Euro-Mediterráneo, CC BY 4.0): sismos de Portugal, Marruecos, Argelia, Italia o el Atlántico, que el IGN no da. El nivel es el de la app Android, por magnitud y distancia: amarillo M4 a menos de 100 km, M5 a menos de 600 o M6 a menos de 2000; naranja M5 a menos de 300, M6 a menos de 1000 o M7,5 a menos de 3000; rojo M6 a menos de 300 o M7 a menos de 1000. Un sismo que ya figura en la lista del IGN (menos de 60 km, 90 s y 0,6 de magnitud de diferencia) no se repite.
@@ -159,7 +166,7 @@ Lo que da WeeWX de verdad, leído de su configuración (`weewx.conf`) y de su ba
 - **Gráficas de 24 h**: temperatura, presión, humedad y viento medio, con medias por hora. Al pasar el dedo o el ratón se lee cada hora.
 - **Configuración**: tipo de estación, ubicación, intervalo de archivo y base de datos. Desde aquí se puede «Leer de nuevo», «Ver registro» y «Reiniciar servicio».
 
-La base de datos que se lee es la de Estación → Perfil → «Parte meteorológico por APRS» (de serie `/var/lib/weewx/weewx.sdb`), o si no la de `weewx.conf`. Hace falta la orden `sqlite3` (`sudo apt install sqlite3`) y que el usuario de la consola pueda leer el archivo. Si no se puede, la pantalla dice por qué y no muestra gráficas.
+La base de datos que se lee es la de Ajustes → Estación APRS → «Parte meteorológico por APRS» (de serie `/var/lib/weewx/weewx.sdb`), o si no la de `weewx.conf`. Hace falta la orden `sqlite3` (`sudo apt install sqlite3`) y que el usuario de la consola pueda leer el archivo. Si no se puede, la pantalla dice por qué y no muestra gráficas.
 
 ---
 
@@ -453,7 +460,7 @@ Pestañas:
 | Claves API & Puertos | Claves de OpenWeatherMap, AEMET, IQAir y WeatherAPI; umbrales meteorológicos; más fuentes de avisos (MeteoAlarm, NHC, EURDEP) |
 | Alertas e Inundación | Alarmas sonoras, tonos y silencio programado de guardia; color, sonido y zoom del aviso en pantalla para las tramas con `!EMERGENCY!`, `!PRIORITY!` o `!SPECIAL!` |
 | Archivos .conf Debian | Ver, validar y editar `direwolf.conf`, `aprx.conf`, `weewx.conf`, el `config.json` de Pat y `axports` |
-| Estación APRS | El mismo perfil que Estación → Perfil |
+| Estación APRS | El mismo perfil que Ajustes → Estación APRS |
 
 Las claves y contraseñas guardadas se muestran como `********` y no salen nunca de la consola.
 
@@ -594,8 +601,8 @@ En Cluster DX, toque la frecuencia del spot: el equipo sintoniza y el rotor gira
 | Síntoma | Causa probable | Qué hacer |
 | :--- | :--- | :--- |
 | «Emisión desactivada» en la barra | `SAT_APRS_TX` no está en `on` | Edite `.env` y reinicie `sat-aprs` |
-| «APRS-IS sin sesión» | Sin Internet, servidor caído o passcode incorrecto | Estación → Perfil indica si el passcode corresponde al indicativo |
-| «RF sin Direwolf» | Direwolf parado o sin `KISSPORT 8001` | Radio → Direwolf: estado, «Ver registro» |
+| «APRS-IS sin sesión» | Sin Internet, servidor caído o passcode incorrecto | Ajustes → Estación APRS indica si el passcode corresponde al indicativo |
+| «RF sin Direwolf» | Direwolf parado o sin `KISSPORT 8001` | Estación → Direwolf: estado, «Ver registro» |
 | Direwolf sin nivel de audio | Falta `LOGDIR` o la consola no puede leer la carpeta | `LOGDIR /var/log/direwolf` y permisos de lectura |
 | aprx sin cifras | Falta `rflog` en `aprx.conf` | Añádalo dentro de `<logging>` y reinicie aprx |
 | aprx no arranca tras instalarlo | `STARTAPRX="no"` en `/etc/default/aprx` | `sudo sh tools/instalar-aprx.sh` lo deja en `"yes"` |
@@ -609,7 +616,7 @@ En Cluster DX, toque la frecuencia del spot: el equipo sintoniza y el rotor gira
 | Equipo o rotor «sin enlace» | `rigctld` o `rotctld` parados, o puerto distinto | Arránquelos y revise host y puerto en su panel |
 | El Doppler se para solo | Se movió el dial del equipo, o se puso el satélite | Vuelva a pulsar «Seguir Doppler» |
 | «Posición fija» | gpsd sin fijo o sin GPS | `cgps` para comprobar el GPS |
-| WeeWX sin gráficas | Falta `sqlite3`, la ruta de la base de datos no es la buena o no se puede leer | Estación → WeeWX dice el motivo; `sudo apt install sqlite3` y revise la ruta en Estación → Perfil |
+| WeeWX sin gráficas | Falta `sqlite3`, la ruta de la base de datos no es la buena o no se puede leer | Estación → WeeWX dice el motivo; `sudo apt install sqlite3` y revise la ruta en Ajustes → Estación APRS |
 | «Hora sin sincronizar» | ntpsec sin fuente válida | `ntpq -p` |
 | No se guardan los cambios | No es administrador, o no hay ninguno configurado (modo demostración) | «Acceder» con el token, o configure `SAT_ADMIN_TOKEN` |
 | No sé dónde va el token | El acceso de administrador está en la barra superior | «Entrar como administrador» y pegue el valor de `SAT_ADMIN_TOKEN` de `/opt/sat-aprs/.env` |

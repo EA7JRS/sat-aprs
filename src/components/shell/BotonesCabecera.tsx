@@ -59,7 +59,7 @@ export function BotonPantallaCompleta() {
   );
 }
 
-/** Configuración (Sistema → Configuración), con un punto ámbar si hay versión nueva y el aviso está encendido. */
+/** Configuración (Ajustes → Configuración), con un punto ámbar si hay versión nueva y el aviso está encendido. */
 export function BotonConfiguracion() {
   const [versionNueva, setVersionNueva] = useState('');
   useEffect(() => {

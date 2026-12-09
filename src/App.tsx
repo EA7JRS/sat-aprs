@@ -895,6 +895,8 @@ export default function App() {
       <Sidebar
         actual={seccionDe(activeTab).id}
         onIr={(seccion) => setActiveTab(seccion.pantallas[0].id)}
+        pantalla={activeTab}
+        onPantalla={setActiveTab}
         avisosActivos={avisosCadena.avisos.filter((a) => a.cumple).length}
         version={pkg.version}
       />
@@ -989,7 +991,7 @@ export default function App() {
             {data.meteoSinDatos ? (
               <p id="aviso-meteo-sin-datos" className="border border-amber-700 bg-amber-950 text-amber-300 rounded-xl px-4 py-3 text-sm">
                 <b>Sin datos meteorológicos.</b> Ninguna fuente responde ahora mismo (OpenWeatherMap, AEMET u Open-Meteo), así que no se muestra nada.
-                Se reintenta solo. Las fuentes se ajustan en Estación → Perfil y en Sistema → Configuración.
+                Se reintenta solo. Las fuentes se ajustan en Ajustes → Estación APRS y en Ajustes → Configuración.
               </p>
             ) : (
               <>

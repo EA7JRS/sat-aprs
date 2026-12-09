@@ -33,9 +33,9 @@ interface ConfigProps {
   config: TelemetryConfig;
   onSaveConfig: (updated: TelemetryConfig) => Promise<boolean>;
   gpsd?: GPSDStatus;
-  /** Pestaña con la que se abre (p. ej. «profile» desde Estación → Perfil). */
+  /** Pestaña con la que se abre (p. ej. «profile» desde Ajustes → Estación APRS). */
   initialTab?: 'general' | 'direwolf' | 'weewx' | 'keys' | 'notifications' | 'files' | 'profile';
-  /** «estacion»: solo la estación APRS (Sistema → Estación APRS); «ajustes»: lo demás, sin la estación (Sistema → Configuración). */
+  /** «estacion»: solo la estación APRS (Ajustes → Estación APRS); «ajustes»: lo demás, sin la estación (Ajustes → Configuración). */
   vista?: 'estacion' | 'ajustes';
 }
 
@@ -1492,7 +1492,7 @@ LOGDIR /var/log/direwolf
               <span className="text-[10px] uppercase font-bold tracking-wider font-mono">Ajustes generales</span>
             </div>
 
-            <p className="text-[11px] text-slate-400">El indicativo, el passcode, la posición y la baliza están en <strong>Sistema → Estación APRS</strong>; el servidor APRS-IS, el KISS de Direwolf y las entradas AIS / ADS-B, en <strong>Sistema → Conectividad</strong>.</p>
+            <p className="text-[11px] text-slate-400">El indicativo, el passcode, la posición y la baliza están en <strong>Ajustes → Estación APRS</strong>; el servidor APRS-IS, el KISS de Direwolf y las entradas AIS / ADS-B, en <strong>Ajustes → Conectividad</strong>.</p>
             <div className="bg-slate-900/40 border border-slate-900 p-4 rounded-xl space-y-3.5">
                 <div className="space-y-1.5">
                   <label htmlFor="input-filter-radius" className="text-slate-400 text-[10px] font-mono">Radio de Cobertura sísmica (kilómetros):</label>

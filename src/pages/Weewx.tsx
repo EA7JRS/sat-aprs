@@ -158,13 +158,13 @@ export default function Weewx() {
           detalle={bd.error ? `${bd.ruta || '—'}: ${bd.error}` : ultimaLectura ? `última lectura ${haceCuanto(ultimaLectura, ahora)} · ${r.registros} registros en 24 h` : (bd.ruta || '—')} />
         <Estado id="wx-parte" titulo="Parte meteorológico por APRS" ok={datos.parte.activo ? datos.parte.fuente === 'WeeWX' || null : null}
           texto={datos.parte.activo ? `Cada ${datos.parte.intervaloMin} min` : 'Apagado'}
-          detalle={datos.parte.activo ? (datos.parte.fuente ? `con datos de ${datos.parte.fuente}` : 'sin datos que enviar') : 'se activa en Estación → Perfil'} />
+          detalle={datos.parte.activo ? (datos.parte.fuente ? `con datos de ${datos.parte.fuente}` : 'sin datos que enviar') : 'se activa en Ajustes → Estación APRS'} />
       </section>
 
       {bd.error && (
         <p className="border border-amber-700 bg-amber-950 text-amber-300 rounded-xl px-4 py-3 text-sm" id="wx-sin-bd">
           <b>No se puede leer la base de datos de WeeWX</b> ({bd.error}). La consola la lee con <span className="font-mono">sqlite3</span> en solo lectura: compruebe la ruta
-          (Estación → Perfil → «Parte meteorológico por APRS», o la de <span className="font-mono">weewx.conf</span>) y que el usuario de la consola pueda leerla. Sin ella no se muestran gráficas.
+          (Ajustes → Estación APRS → «Parte meteorológico por APRS», o la de <span className="font-mono">weewx.conf</span>) y que el usuario de la consola pueda leerla. Sin ella no se muestran gráficas.
         </p>
       )}
 
@@ -211,7 +211,7 @@ export default function Weewx() {
         )}
         {registro !== null && <pre className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[12px] font-mono text-slate-300 max-h-72 overflow-auto whitespace-pre-wrap">{registro}</pre>}
         {aviso && <p className={`text-sm ${aviso.ok ? 'text-emerald-400' : 'text-amber-300'}`} role="status">{aviso.texto}</p>}
-        <p className="text-[13px] text-slate-400">Las gráficas son medias por hora de la base de datos de WeeWX. Para editar weewx.conf: Sistema → Configuración → «Archivos .conf Debian».</p>
+        <p className="text-[13px] text-slate-400">Las gráficas son medias por hora de la base de datos de WeeWX. Para editar weewx.conf: Ajustes → Configuración → «Archivos .conf Debian».</p>
       </Tarjeta>
     </div>
   );

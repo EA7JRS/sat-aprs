@@ -4,11 +4,12 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Columna de la izquierda como la del rotor**: en el escritorio, cada grupo con su nombre y todas sus pantallas a la vista (sin la fila de pestañas); en el móvil sigue la fila de grupos con sus pestañas. Grupos: Inicio, Avisos, Mapa, Radio, Estación (los programas de la estación: Direwolf, aprx, WeeWX, WX3in1, APRS LoRa+), **Ajustes** (Estación APRS, Conectividad, Configuración) y Sistema (Equipo, Pruebas).
 - **Mapa: barcos por tipo**, con los colores de las apps de AIS: carga seca (verde), petroleros y tanques (rojo), pasaje (azul), pesca (naranja), servicio (cian), recreo (violeta), offshore (verde azulado), militar (gris con borde rojo) y sin tipo (gris). Cada grupo se enciende y se apaga con su interruptor (se recuerda en el navegador) y el globo dice el grupo. Ro-Ro y portacontenedores salen en la lista pero vacíos: el tipo de barco del AIS (70-79) no los distingue de otro carguero, y van en carga seca. Offshore es el tipo 33 (dragado y trabajos submarinos).
 - **Sistema reorganizado: un dato, un sitio**, como la WebUI del iGate:
-  - **Sistema → Estación APRS** (antes Estación → Perfil): identidad, posición y baliza; es el único sitio donde se cambian.
-  - **Sistema → Conectividad**: estado de cada enlace, servidor APRS-IS y KISS de Direwolf, entradas AIS y ADS-B (antes al pie del mapa) y salida NMEA 2000.
-  - **Sistema → Configuración**: avisos, claves de servicios, sonido y archivos; ya no repite el indicativo, el passcode, la posición ni el servidor APRS-IS, y guarda solo lo que enseña.
+  - **Ajustes → Estación APRS** (antes Ajustes → Estación APRS): identidad, posición y baliza; es el único sitio donde se cambian.
+  - **Ajustes → Conectividad**: estado de cada enlace, servidor APRS-IS y KISS de Direwolf, entradas AIS y ADS-B (antes al pie del mapa) y salida NMEA 2000.
+  - **Ajustes → Configuración**: avisos, claves de servicios, sonido y archivos; ya no repite el indicativo, el passcode, la posición ni el servidor APRS-IS, y guarda solo lo que enseña.
   - Fuera el gestor de perfiles del navegador (perfil del operador, «Mis estaciones», «Mis presets»), que guardaba en el navegador una segunda copia con valores inventados, y los ajustes que no usaba nadie (puerto de ais-catcher 5015, SSID de Winlink, retransmitir AIS).
 - **Nombres de los símbolos APRS** según la tabla de WB2OSZ (APRS-Symbols.pdf, diciembre de 2025), en español: en el globo de cada estación del mapa y en el analizador de tramas («/> · Coche»). Superpuestos solo 0-9 y A-Z, como dice la especificación.
 - **Fuera los simulacros y envíos programados** («Programar emisión» de Configuración, `/api/aprs/schedules`): no emitían nada, solo apuntaban en el registro. El archivo `scheduled_notifications.json` que pudiera quedar en el equipo ya no se usa y se puede borrar.
@@ -217,7 +218,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 - **`server/fuentes/emsc.ts`**: servicio FDSN del Centro Sismológico Euro-Mediterráneo (SeismicPortal, CC BY 4.0, sin clave). Sismos de M3,5 o más de las últimas 24 horas a menos de 15° de la estación.
 - Mismo lector y mismos niveles que la app Android (`OfficialAlerts.emsc`, `quakeLevel`): la gravedad sale de la magnitud y de la distancia. De serie se difunde desde amarillo.
 - Los sismos que ya da el IGN no se repiten (menos de 60 km, 90 s y 0,6 de magnitud de diferencia).
-- Apagada de serie; en Sistema → Configuración → Claves API & Puertos → Más fuentes de avisos.
+- Apagada de serie; en Ajustes → Configuración → Claves API & Puertos → Más fuentes de avisos.
 
 ---
 
@@ -227,7 +228,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
   - **Peligro de incendio**: el índice FWI oficial en el punto de la estación, hoy y los dos días siguientes (WMS `mf010.fwi`, pedido como GeoTIFF float32 y leído sin dependencias). Aviso con peligro alto (amarillo), muy alto (naranja) y extremo (rojo); de serie se difunde desde naranja. Un ráster todo a cero es «sin datos», no «sin peligro».
   - **Áreas quemadas**: perímetros cartografiados casi en tiempo real (WFS `nrt.ba.poly`) dentro del radio (100 km) y de los últimos 10 días, con sus hectáreas; objeto APRS en el centro.
 - Las peculiaridades de los servidores de EFFIS (errores con HTTP 200, capa `mf010` en vez de la documentada, WFS sin filtro de fecha) están tomadas de `agent-engineering-studio/effis-client`; las pruebas usan sus respuestas reales del 2-11-2026.
-- Apagadas de serie; en Sistema → Configuración → Claves API & Puertos → Más fuentes de avisos. `/api/fuentes/peligro-incendio`.
+- Apagadas de serie; en Ajustes → Configuración → Claves API & Puertos → Más fuentes de avisos. `/api/fuentes/peligro-incendio`.
 - Revisadas y no conectadas: el mapa de la Red de Alerta Nacional (sus capas son AEMET, IGN y este mismo peligro de incendio) e incendiosespaña.es (sin API ni licencia de datos).
 
 ---
@@ -237,7 +238,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 - **Tsunamis de tsunami.gov** (`server/fuentes/tsunami.ts`): los feeds Atom del PTWC y del NTWC, con el lector de la app (`OfficialAlerts.tsunamiEntry`). La categoría es la del centro de alerta: alerta (rojo), aviso (naranja), vigilancia (amarillo), información. Entran en Avisos con radio (3000 km de serie) y objeto en el epicentro. **Sustituye** a la lista anterior, que tomaba los seísmos del USGS con marca de tsunami y les ponía la gravedad según la magnitud.
 - **NWS de EE. UU.** (`server/fuentes/nws.ts`, `api.weather.gov/alerts/active?point=`): avisos en vigor para el punto de la estación; los de tornado salen como TORNADO, los de huracán como HURACAN. Solo cubre EE. UU.: fuera, la fuente dice «fuera de cobertura». Apagada de serie.
 - **NASA EONET** (`server/fuentes/eonet.ts`): sucesos naturales abiertos (inundaciones, tormentas severas, volcanes, deslizamientos, incendios) con su última posición; sin gravedad propia, entran en amarillo dentro del radio (300 km). Apagada de serie.
-- Se encienden en Sistema → Configuración → Claves API & Puertos → Más fuentes de avisos; reglas editables desde Avisos.
+- Se encienden en Ajustes → Configuración → Claves API & Puertos → Más fuentes de avisos; reglas editables desde Avisos.
 - Tornados en España y Protección Civil siguen sin fuente pública.
 
 ---
@@ -258,7 +259,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 - **MeteoAlarm** (`server/fuentes/meteoalarm.ts`): los avisos oficiales de los servicios meteorológicos europeos, del feed Atom de cada país (`feeds.meteoalarm.org`). El feed no trae el contorno de las zonas: la estación sigue las que se le indiquen, por código EMMA_ID o por nombre, y en pantalla aparecen las zonas que han tenido aviso para elegirlas. Con AEMET activado no repite las zonas de España. Objeto en la estación con nombre estable por zona y fenómeno (`PT014VI`).
 - **Ciclones tropicales del NHC** (`server/fuentes/ciclones.ts`, `CurrentStorms.json`): clase, categoría, intensidad y presión del último aviso; objeto en el centro del ciclón (`HUOPHELIA`). Depresión amarillo, tormenta naranja, huracán rojo; 1000 km de radio de serie.
 - **Radiactividad ambiental de EURDEP** (`server/fuentes/radiacion.ts`): la última tasa de dosis gamma de cada sonda, de los datos abiertos de la BfS (WFS `opendata:eurdep_latestValue`). Avisa desde el umbral (0,3 µSv/h de serie) dentro del radio (100 km); naranja desde 3 veces y rojo desde 10. Dice «sin validar» cuando lo está. La sonda más cercana alimenta la regla «Radiación» de las notificaciones, que hasta ahora no tenía dato.
-- Las tres vienen **apagadas** y se ajustan en Sistema → Configuración → Claves API & Puertos → **Más fuentes de avisos**; sus reglas, también desde el aviso.
+- Las tres vienen **apagadas** y se ajustan en Ajustes → Configuración → Claves API & Puertos → **Más fuentes de avisos**; sus reglas, también desde el aviso.
 - `/api/fuentes/meteoalarm/zonas` y `/api/fuentes/radiacion`.
 - **Tornados y Protección Civil, sin fuente**: el SPC de la NOAA solo cubre EE. UU. y no se conoce un feed público de los avisos de Protección Civil (ES-Alert llega por difusión celular a los móviles). Sin fuente real no se conecta nada.
 - Avisos de WeatherAPI: el detalle dice qué es y el título dónde, como en AEMET. Antes la lista mostraba «aviso oficial» o «pronostico» como titular.
@@ -285,10 +286,10 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 - **Lo que solo hacía el agente, ahora en la cadena de avisos** (`server/fuentes/umbrales.ts`), con las mismas reglas, el mismo registro y la misma pantalla de Avisos:
   - **Umbrales de la estación**: viento (o racha), calor, frío y lluvia por hora. Usa la observación real: la propia si es reciente, si no la de Internet; sin observación reciente no hay aviso. Un aviso por tipo y día, con objeto en la estación y boletín `BLN3METEO`.
   - **Pronóstico de WeatherAPI** (con clave): sus avisos oficiales (Extreme → rojo, Severe → naranja, Moderate → amarillo) y los días que pasan los umbrales de viento, helada y lluvia, hasta 3 días.
-  - Los dos vienen **apagados** y se encienden en Sistema → Configuración → Claves API. Sus umbrales se cambian también desde el aviso, en Avisos (`grupo` «umbrales» o «pronostico» en `/api/avisos`).
+  - Los dos vienen **apagados** y se encienden en Ajustes → Configuración → Claves API. Sus umbrales se cambian también desde el aviso, en Avisos (`grupo` «umbrales» o «pronostico» en `/api/avisos`).
   - Fuera los campos de la «fuente de datos del clima local» y su intervalo, que solo usaba el agente (admitía «simulated»).
 - **`config.ini`**: ya no se escribe al guardar. Si no hay `sat_config.json`, se importa una vez al arrancar, para las instalaciones que vienen del agente. Antes mandaba sobre la configuración de la consola en cada arranque.
-- **Sistema → Configuración**: fuera el exportador del script del agente y el gráfico de bloques que lo ponía en el centro.
+- **Ajustes → Configuración**: fuera el exportador del script del agente y el gráfico de bloques que lo ponía en el centro.
 - README, manual y arquitectura al día: un único servicio de systemd, y cómo retirar el del agente al actualizar.
 
 ---
@@ -296,7 +297,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 ## [v1.35.1] - 2026-11-20
 ### Dos restos
 - **Reglas de notificación sin valores supuestos**: sin datos meteorológicos, la temperatura, el viento, la lluvia, la humedad y la presión quedan «sin dato» y su regla no salta. Antes tomaban 22,5 °C, 4 nudos, 0 mm, 50 % y 1016,2 hPa. Lo mismo con la radiación, que no tiene fuente.
-- **Ajustes de los códigos SOS** (`!EMERGENCY!`, `!PRIORITY!`, `!SPECIAL!`: color, sonido y zoom del aviso en pantalla), de vuelta en **Sistema → Configuración → Alertas e Inundación**. Se habían quedado sin pantalla al retirar los paneles de demostración de Pruebas. El botón «Guardar» ya no dice que guarda en la nube: se guarda en este navegador.
+- **Ajustes de los códigos SOS** (`!EMERGENCY!`, `!PRIORITY!`, `!SPECIAL!`: color, sonido y zoom del aviso en pantalla), de vuelta en **Ajustes → Configuración → Alertas e Inundación**. Se habían quedado sin pantalla al retirar los paneles de demostración de Pruebas. El botón «Guardar» ya no dice que guarda en la nube: se guarda en este navegador.
 
 ---
 
@@ -370,7 +371,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 
 ## [v1.32.1] - 2026-11-15
 ### aprx desde el fork EA7JRS/aprx
-- **`tools/instalar-aprx.sh`**: compila el paquete `.deb` del fork [EA7JRS/aprx](https://github.com/EA7JRS/aprx) (que compila en Debian 13 con GCC 14 y recupera el `kiss.c` original) y lo instala en lugar del aprx de Debian, respetando `/etc/aprx.conf`. Lo retiene en apt (`apt-mark hold`) para que no vuelva el de la distribución, se asegura de que arranque (`STARTAPRX="yes"`) y avisa si falta el registro de radio (`rflog`) que usa la pantalla Radio · aprx.
+- **`tools/instalar-aprx.sh`**: compila el paquete `.deb` del fork [EA7JRS/aprx](https://github.com/EA7JRS/aprx) (que compila en Debian 13 con GCC 14 y recupera el `kiss.c` original) y lo instala en lugar del aprx de Debian, respetando `/etc/aprx.conf`. Lo retiene en apt (`apt-mark hold`) para que no vuelva el de la distribución, se asegura de que arranque (`STARTAPRX="yes"`) y avisa si falta el registro de radio (`rflog`) que usa la pantalla Estación · aprx.
 - README: la instalación ya no toma aprx de Debian; usa el script (paso 1.2).
 
 ---
@@ -392,11 +393,11 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 ---
 
 ## [v1.31.0] - 2026-11-15
-### Radio · aprx: solo lo que aprx da de verdad
+### Estación · aprx: solo lo que aprx da de verdad
 - **Pantalla nueva** (`src/pages/Aprx.tsx`, `server/radio/aprx.ts`, `GET/POST /api/radio/aprx`): estado del servicio, de la **pasarela a APRS-IS** (si está pasando tramas o las pierde por falta de conexión), del digipeater y de las interfaces; recibidas, pasadas a APRS-IS, descartadas y repetidas en la última hora; tráfico por minuto; cifras **por interfaz**; registro en directo con el resultado de cada trama (a APRS-IS, sin APRS-IS, rechazada, repetida, baliza, de APRS-IS) y qué es.
 - Todo sale de `aprx.conf` y del **registro de radio de aprx** (`rflog`), que la consola sigue según crece, también tras rotarlo. Sin registro, la pantalla explica cómo activarlo y no muestra cifras. El passcode no se muestra.
 - «Ver registro» (`journalctl -u aprx`) y «Reiniciar servicio» (administrador, con confirmación).
-- Fuera la pantalla antigua, con latencias, señal y ruido simulados (`AprxConsole`). El editor de `aprx.conf` sigue en Sistema → Configuración → «Archivos .conf Debian».
+- Fuera la pantalla antigua, con latencias, señal y ruido simulados (`AprxConsole`). El editor de `aprx.conf` sigue en Ajustes → Configuración → «Archivos .conf Debian».
 - Las piezas comunes de las pantallas de servicios (estado, cifras, gráfica por minuto) pasan a `src/components/radio/Piezas.tsx`.
 
 ---
@@ -431,7 +432,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 ---
 
 ## [v1.27.0] - 2026-11-15
-### Radio · Direwolf: solo lo que Direwolf da de verdad
+### Estación · Direwolf: solo lo que Direwolf da de verdad
 - **Pantalla nueva** (`src/pages/Direwolf.tsx`, `server/radio/direwolf.ts`, `GET/POST /api/radio/direwolf`): estado del servicio (systemd, y desde cuándo está en marcha), del enlace KISS, del audio y módem y del PTT; recibidas, emitidas, nivel de audio medio y tramas con bits corregidos en la última hora; tráfico por minuto; tramas en directo **explicadas** (posición con distancia y rumbo, mensaje, acuse, boletín, estado, telemetría…), por qué repetidor llegaron y con su nivel de audio, y al tocarlas, enteras en texto y hexadecimal.
 - **Nivel de audio por estación**, con la franja buena (30 a 70) marcada, para ajustar el volumen. Sale del **registro CSV de Direwolf** (`LOGDIR`), que la consola sigue según crece; sin registro, la pantalla explica cómo activarlo y no muestra niveles.
 - **Configuración** leída de `direwolf.conf` (indicativo, módem, tarjeta, PTT, puertos, TXDELAY/TXTAIL, FIX_BITS, LOGDIR), con su registro del sistema (`journalctl -u direwolf`) y **reiniciar el servicio** (administrador, con confirmación).
@@ -574,7 +575,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 - **Estación propia**: lee el último registro de la base de datos de **WeeWX** (con la orden `sqlite3`, en solo lectura, en cualquiera de sus tres sistemas de unidades) o un archivo **wxnow.txt**.
 - **Datos de Internet** (OpenWeatherMap o AEMET) como alternativa; en ese caso la trama dice de dónde vienen. Tres modos: automático (la propia y, si falta, Internet), solo propia o solo Internet.
 - **Solo datos reales y recientes**: con más de 30 minutos de antigüedad, o con el simulador de la consola, el parte no se emite.
-- Se configura en **Estación → Perfil**, con el estado de cada fuente, la vista previa de la trama y «Emitir parte ahora». Apagado por defecto, para no duplicar el parte que ya emitan WeeWX, Direwolf o aprx (`GET/POST /api/estacion/meteo`).
+- Se configura en **Ajustes → Estación APRS**, con el estado de cada fuente, la vista previa de la trama y «Emitir parte ahora». Apagado por defecto, para no duplicar el parte que ya emitan WeeWX, Direwolf o aprx (`GET/POST /api/estacion/meteo`).
 
 ### Corrección
 - Al cambiar la **posición fija** en el perfil se aplica al momento. Antes la estación seguía en la posición anterior hasta reiniciar, y con ella el radio de los avisos.
@@ -643,7 +644,7 @@ Pide el receptor [Navtex](https://github.com/EA7JRS/Navtex) 1.2.0 para lo nuevo;
 - **Barra de estado** única: indicativo, emisión, GPS, hora y acceso de administrador.
 - **Inicio**: avisos activos en la zona, estado de la estación, últimas emisiones y estado de las fuentes, en una sola pantalla (la portada anterior medía más de 7.000 píxeles de alto).
 - **Avisos**: lista única de sismos y avisos meteorológicos; cada uno indica si se ha emitido o por qué no, sus tramas APRS y las reglas que se le aplican, con «Emitir ahora» para el administrador (`GET /api/avisos`, `POST /api/avisos/emitir`).
-- **Estación → Perfil** abre directamente el perfil de la estación APRS. El estado detallado del equipo y los modos de pantalla pasan a Sistema.
+- **Ajustes → Estación APRS** abre directamente el perfil de la estación APRS. El estado detallado del equipo y los modos de pantalla pasan a Sistema.
 - **Mapa**: la sección existe y explica qué capas tendrá; el visor sigue pendiente.
 
 ---

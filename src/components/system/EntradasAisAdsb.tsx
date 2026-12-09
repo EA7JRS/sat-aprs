@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Sistema · Conectividad: estado y ajuste de las entradas AIS (UDP / TCP) y ADS-B (SBS por TCP).
+// Ajustes · Conectividad: estado y ajuste de las entradas AIS (UDP / TCP) y ADS-B (SBS por TCP).
 // Antes estaba al pie del mapa.
 import React, { useEffect, useState } from 'react';
 import { TelemetryConfig } from '../../types';

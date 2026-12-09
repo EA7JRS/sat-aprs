@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Radio · Direwolf: solo lo que Direwolf da de verdad. Estado del servicio,
+// Estación · Direwolf: solo lo que Direwolf da de verdad. Estado del servicio,
 // del enlace KISS y del registro; tramas de la última hora; nivel de audio por
 // estación (del registro CSV de Direwolf); su configuración y una prueba de
 // emisión. Sin registro no hay niveles: se dice, no se inventan.
@@ -91,7 +91,7 @@ export default function Direwolf() {
   if (!datos) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-slate-100">Radio · Direwolf</h1>
+        <h1 className="text-2xl font-semibold text-slate-100">Estación · Direwolf</h1>
         <p className="text-sm text-slate-400">{error ? 'No se pudo consultar la consola.' : 'Consultando…'}</p>
       </div>
     );
@@ -103,7 +103,7 @@ export default function Direwolf() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold text-slate-100">Radio · Direwolf</h1>
+      <h1 className="text-2xl font-semibold text-slate-100">Estación · Direwolf</h1>
 
       <section aria-label="Estado de Direwolf" className="flex flex-wrap gap-3">
         <Estado id="dw-servicio" titulo="Servicio" ok={servicio.estado === 'active'} texto={servicioTexto}
@@ -263,7 +263,7 @@ export default function Direwolf() {
               </div>
             )}
             {registro !== null && <pre className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[12px] font-mono text-slate-300 max-h-72 overflow-auto whitespace-pre-wrap" id="dw-registro">{registro}</pre>}
-            <p className="text-[13px] text-slate-400">Para editar el archivo: Sistema → Configuración → «Archivos .conf Debian».</p>
+            <p className="text-[13px] text-slate-400">Para editar el archivo: Ajustes → Configuración → «Archivos .conf Debian».</p>
           </Tarjeta>
 
           <Tarjeta aria-label="Prueba de emisión" className="flex flex-col gap-2" id="dw-prueba">

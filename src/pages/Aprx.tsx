@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Radio · aprx: solo lo que aprx da de verdad. Su configuración (aprx.conf) y
+// Estación · aprx: solo lo que aprx da de verdad. Su configuración (aprx.conf) y
 // su registro de radio (rflog): qué recibe, qué pasa a APRS-IS, qué descarta
 // y qué repite o emite. Sin registro no hay cifras: se dice, no se inventan.
 import React, { useEffect, useMemo, useState } from 'react';
@@ -86,7 +86,7 @@ export default function Aprx() {
   if (!datos) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold text-slate-100">Radio · aprx</h1>
+        <h1 className="text-2xl font-semibold text-slate-100">Estación · aprx</h1>
         <p className="text-sm text-slate-400">{error ? 'No se pudo consultar la consola.' : 'Consultando…'}</p>
       </div>
     );
@@ -97,7 +97,7 @@ export default function Aprx() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold text-slate-100">Radio · aprx</h1>
+      <h1 className="text-2xl font-semibold text-slate-100">Estación · aprx</h1>
 
       <section aria-label="Estado de aprx" className="flex flex-wrap gap-3">
         <Estado id="aprx-servicio" titulo="Servicio" ok={servicio.estado === 'active'} texto={servicio.estado === 'active' ? 'Activo' : servicio.estado === 'failed' ? 'Ha fallado' : 'Parado'}
@@ -219,7 +219,7 @@ export default function Aprx() {
               </div>
             )}
             {registro !== null && <pre className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[12px] font-mono text-slate-300 max-h-72 overflow-auto whitespace-pre-wrap">{registro}</pre>}
-            <p className="text-[13px] text-slate-400">Para editar el archivo: Sistema → Configuración → «Archivos .conf Debian». El passcode no se muestra.</p>
+            <p className="text-[13px] text-slate-400">Para editar el archivo: Ajustes → Configuración → «Archivos .conf Debian». El passcode no se muestra.</p>
           </Tarjeta>
           {aviso && <p className={`text-sm ${aviso.ok ? 'text-emerald-400' : 'text-amber-300'}`} role="status">{aviso.texto}</p>}
         </div>

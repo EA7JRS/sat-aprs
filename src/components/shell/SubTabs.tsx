@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Pantallas de la sección en curso. Con una sola pantalla no se muestra.
+// Pantallas de la sección en curso, solo en el móvil (en el escritorio están en la columna). Con una sola pantalla no se muestra.
 import React from 'react';
 import { Pantalla, Seccion } from '../../navigation';
 
 export default function SubTabs({ seccion, actual, onIr }: { seccion: Seccion; actual: Pantalla; onIr: (p: Pantalla) => void }) {
   if (seccion.pantallas.length < 2) return null;
   return (
-    <div role="tablist" aria-label={seccion.nombre} id="pantallas-seccion" className="flex gap-1.5 px-4 lg:px-6 py-2 border-b border-slate-800 bg-slate-950 overflow-x-auto">
+    <div role="tablist" aria-label={seccion.nombre} id="pantallas-seccion" className="flex lg:hidden gap-1.5 px-4 lg:px-6 py-2 border-b border-slate-800 bg-slate-950 overflow-x-auto">
       {seccion.pantallas.map((p) => {
         const activa = p.id === actual;
         return (

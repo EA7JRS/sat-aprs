@@ -30,7 +30,7 @@ S.A.T.-APRS+ forma parte del ecosistema [APRS LoRa+](https://ea7jrs.github.io/AP
 
 El 20-11-2026 se hizo la primera prueba en el equipo real (Intel NUC, Debian 13), con Internet y sin radio, GPS ni SDR conectados. La columna «Estado» distingue lo comprobado allí de lo que aún espera al hardware.
 
-La consola tiene seis secciones: **Inicio, Avisos, Estación, Mapa, Radio y Sistema**, con color automático, claro, oscuro o táctico (ámbar, rojo, verde o azul nocturno), y se usa también desde el móvil.
+La consola se maneja desde una columna como la de la WebUI del rotor APRS LoRa+, con sus grupos y todas sus pantallas a la vista: **Inicio, Avisos, Mapa, Radio, Estación, Ajustes y Sistema**; color automático, claro, oscuro o nocturno (ámbar, rojo, verde o azul nocturno), y se usa también desde el móvil.
 
 | Función | Estado |
 | :--- | :--- |
@@ -56,8 +56,8 @@ La consola tiene seis secciones: **Inicio, Avisos, Estación, Mapa, Radio y Sist
 | Satélites: TLE, próximos pasos, transmisores, Doppler continuo en el equipo (con split) y seguimiento con el rotor | Operativo desde la v1.25.0; TLE de CelesTrak comprobados en la estación de pruebas (20-11-2026); Doppler y rotor, sin probar con equipo |
 | Grupo de estaciones (ARTS) con sondeo y emergencia remota (EAI), como en el tracker APRS LoRa+ | Operativo desde la v1.28.0; pendiente de validar en la estación |
 | Consola de comandos de Radio (`cat`, `rot`, `dx`, `aprs`, `dapnet`, `sat`, `arts`, `eai`, `n2k`) | Operativo desde la v1.29.0; pendiente de validar en la estación |
-| Radio · Direwolf: estado, tramas explicadas, nivel de audio por estación, configuración y prueba de emisión | Operativo desde la v1.27.0; pendiente de validar en la estación |
-| Radio · aprx: pasarela a APRS-IS, digipeater e interfaces, desde `aprx.conf` y su registro de radio | Operativo desde la v1.31.0; pendiente de validar en la estación |
+| Estación · Direwolf: estado, tramas explicadas, nivel de audio por estación, configuración y prueba de emisión | Operativo desde la v1.27.0; pendiente de validar en la estación |
+| Estación · aprx: pasarela a APRS-IS, digipeater e interfaces, desde `aprx.conf` y su registro de radio | Operativo desde la v1.31.0; pendiente de validar en la estación |
 | Radio · Winlink: buzón, redacción, sesiones y pasarelas RMS a través de la API HTTP de Pat | Operativo desde la v1.32.0; enlazado con Pat 1.0.0 en la estación de pruebas (20-11-2026); sin sesión por radio todavía |
 | Conectividad · salida NMEA 2000 (SocketCAN): posición, hora, meteorología y avisos al bus, para un plotter | Operativo desde la v1.26.0; sin probar con un bus NMEA 2000 real |
 | aprx desde el fork [EA7JRS/aprx](https://github.com/EA7JRS/aprx), que compila en Debian 13 (`tools/instalar-aprx.sh`) | Operativo desde la v1.32.1 |
@@ -66,7 +66,7 @@ La consola tiene seis secciones: **Inicio, Avisos, Estación, Mapa, Radio y Sist
 | Radio · WX3in1: el Microsat WX3in1 Plus 2.0 por telnet (estado, cifras, estaciones oídas, registro), su `.cfg` comprobado con [wx3cfg](https://github.com/EA7JRS/wx3in1), reparto de funciones con Direwolf y aprx, vía de emisión de respaldo y recepción de su *Statistics upload* | Operativo desde la v1.54.0; probado contra un WX3in1 de pega, **sin probar con el equipo de verdad** |
 | Estación · WeeWX: lectura actual y 24 h desde la base de datos de WeeWX | Operativo desde la v1.33.0; pendiente de validar con una estación real (un WeeWX en modo `Simulator` no cuenta como estación, v1.44.7) |
 | Sistema · Equipo: enlaces reales de la estación (APRS-IS, KISS, gpsd, AIS, ADS-B, CAT, rotor, cluster, Pat, NMEA 2000) | Operativo desde la v1.33.0 |
-| Ayuda de la consola: las seis secciones, con acceso a cada pantalla y enlace al manual | Operativo desde la v1.34.0 |
+| Ayuda de la consola: los grupos de pantallas, con acceso a cada pantalla y enlace al manual | Operativo desde la v1.34.0 |
 | Avisos por umbrales de la estación y por el pronóstico de WeatherAPI, en la cadena de avisos (antes en el agente Python, ya retirado) | Operativo desde la v1.36.0; pendiente de validar en la estación |
 | Radio · NAVTEX e Inmarsat: NAVTEX con el receptor [Navtex](https://github.com/EA7JRS/Navtex) (SDRplay, RTL-SDR o KiwiSDR; 518 y 490 kHz a la vez, o 4209,5 kHz), en este equipo (`tools/instalar-navtex.sh`) o en otro de la red, con sus dos receptores, sus ajustes y las estaciones por distancia en la consola y en el mapa (v1.47.0); conservar y guardar mensajes (no se pueden borrar a mano: OMI MSC.508(105), 6.1.1), alarma de búsqueda y salvamento, salida `NRX` de NMEA 0183 y texto entero al bus NMEA 2000 (v1.48.0 a v1.50.0); e Inmarsat-C EGC desde InmarScope por UDP; sus avisos, por APRS | Operativo desde la v1.39.0; la cadena NAVTEX probada con una grabación real, sin probar aún con el SDR en la estación |
 | Avisos de MeteoAlarm (por zonas), ciclones tropicales (NHC) y radiactividad ambiental (EURDEP), sin clave | Operativo desde la v1.38.0; NHC comprobado en la estación de pruebas (20-11-2026); MeteoAlarm (faltan zonas) y EURDEP, sin probar aún contra la fuente real |
@@ -255,7 +255,7 @@ Variables principales de `.env` (todas documentadas en `.env.example`):
 
 #### 1.7- Perfil de la estación
 
-En la consola, **Estación → Perfil**: titular, indicativo y SSID, passcode de APRS-IS (la consola indica si corresponde al indicativo), posición fija por coordenadas o locator (o tomada del GPS), símbolo, PHG, comentario y ruta. La **baliza de posición** viene apagada: actívela solo si aprx o Direwolf no emiten ya la suya con el mismo indicativo.
+En la consola, **Ajustes → Estación APRS**: titular, indicativo y SSID, passcode de APRS-IS (la consola indica si corresponde al indicativo), posición fija por coordenadas o locator (o tomada del GPS), símbolo, PHG, comentario y ruta. La **baliza de posición** viene apagada: actívela solo si aprx o Direwolf no emiten ya la suya con el mismo indicativo.
 
 ---
 
@@ -380,9 +380,9 @@ tools/canboat/run.sh   # PGN de NMEA 2000 contrastados con CANboat
 ---
 
 ## 🛠️ Archivos de Configuración de los Servicios de Radio
-La consola genera y valida, en **Sistema → Configuración → «Archivos .conf Debian»**, las plantillas de los servicios nativos de Debian (`/etc` o `/etc/ax25/`):
-* **`direwolf.conf`:** módem de software AFSK 1200 baudios / GMSK 9600 baudios, con `KISSPORT 8001` para la consola. Con `LOGDIR /var/log/direwolf` (carpeta legible por la consola), la pantalla **Radio → Direwolf** muestra el nivel de audio y los bits corregidos de cada trama. Sin `CBEACON`: la baliza la emite la consola, con su política de emisión.
-* **`aprx.conf`:** digipeater / I-Gate APRS. Con `rflog /var/log/aprx/aprx-rf.log` dentro de `<logging>`, la pantalla **Radio → aprx** muestra el tráfico.
+La consola genera y valida, en **Ajustes → Configuración → «Archivos .conf Debian»**, las plantillas de los servicios nativos de Debian (`/etc` o `/etc/ax25/`):
+* **`direwolf.conf`:** módem de software AFSK 1200 baudios / GMSK 9600 baudios, con `KISSPORT 8001` para la consola. Con `LOGDIR /var/log/direwolf` (carpeta legible por la consola), la pantalla **Estación → Direwolf** muestra el nivel de audio y los bits corregidos de cada trama. Sin `CBEACON`: la baliza la emite la consola, con su política de emisión.
+* **`aprx.conf`:** digipeater / I-Gate APRS. Con `rflog /var/log/aprx/aprx-rf.log` dentro de `<logging>`, la pantalla **Estación → aprx** muestra el tráfico.
 * **`weewx.conf`:** telemetría meteorológica.
 * **`pat` (`config.json`) y `axports`:** puertos de radio para Winlink / AX.25. La pantalla **Radio → Winlink** habla con Pat por su API HTTP (`http_addr`, de serie `localhost:8080`).
 

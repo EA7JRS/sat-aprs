@@ -43,7 +43,7 @@ export default function HelpOverlay({ isOpen, onClose, setActiveTab }: HelpOverl
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="ayuda-titulo" className="text-xl font-semibold text-slate-100">Ayuda de la consola</h2>
-            <p className="text-sm text-slate-400">Seis secciones; toca una pantalla para ir a ella.</p>
+            <p className="text-sm text-slate-400">Grupos de pantallas, como en la columna de la izquierda; toca una para ir a ella.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar la ayuda" className="w-11 h-11 rounded-full border border-slate-700 text-slate-300 hover:text-slate-100 flex items-center justify-center cursor-pointer">
             <X size={18} />

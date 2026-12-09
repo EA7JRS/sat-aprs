@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 Manuel - EA7JRS
 //
-// Sistema · Equipo: los enlaces de la consola con los programas y equipos de
+// Ajustes · Conectividad: los enlaces de la consola con los programas y equipos de
 // la estación, tal como están ahora (de /api/enlaces). Cada fila dice si hay
 // enlace, con qué, y qué ha pasado por él. Nada se rellena si no hay dato.
 import React, { useEffect, useState } from 'react';
@@ -81,7 +81,7 @@ export default function EnlacesEquipo() {
           </table>
         </div>
       )}
-      <p className="text-[13px] text-slate-400">Los enlaces se ajustan en su pantalla: Radio → Principal (equipo, rotor, cluster), Radio → Winlink, Sistema → Conectividad (NMEA 2000) y Sistema → Configuración (APRS-IS, KISS, AIS, ADS-B).</p>
+      <p className="text-[13px] text-slate-400">APRS-IS, KISS, AIS, ADS-B y NMEA 2000 se ajustan aquí abajo; el equipo, el rotor y el cluster, en Radio → Principal; Pat, en Radio → Winlink; gpsd, en el propio equipo.</p>
     </Tarjeta>
   );
 }

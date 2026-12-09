@@ -6847,6 +6847,7 @@ app.get('/api/mapa', (_req, res) => {
       gps: !gpsdState.isFallback && gpsdState.mode >= 2,
       radioSismosKm: config.filterRadiusKm || 200,
       radioMeteoKm: Math.max(0, Number(config.meteoRadioKm ?? 25)),
+      simbolo: `${config.aprsSymbolTable || '/'}${config.aprsSymbolCode || '-'}`,
     },
     avisos: avisos.slice(0, 600),
     aprs: estacionesOidas.lista(ahora).slice(0, 1500).map((x) => ({

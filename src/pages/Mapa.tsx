@@ -11,6 +11,7 @@ import { customFetch } from '../utils/customFetch';
 import { useAdminSession } from '../utils/session';
 import { TelemetryConfig } from '../types';
 import { vigenciaLegible, tituloAviso, haceCuanto } from '../utils/useAvisos';
+import { htmlSimbolo } from '../utils/simboloAprs';
 
 interface AvisoMapa {
   id: string; tipo: string; gravedad: 'info' | 'amarillo' | 'naranja' | 'rojo'; titulo: string; detalle: string; fuente: string;
@@ -26,7 +27,7 @@ interface EstadoEntradas {
   adsb: { activo: boolean; estado: string; destino: string; detalle: string; mensajes: number; aeronaves: number };
 }
 interface DatosMapa {
-  estacion: { lat: number; lon: number; indicativo: string; gps: boolean; radioSismosKm: number; radioMeteoKm: number };
+  estacion: { lat: number; lon: number; indicativo: string; gps: boolean; radioSismosKm: number; radioMeteoKm: number; simbolo?: string };
   avisos: AvisoMapa[];
   aprs: EstacionAprs[];
   ais: BarcoMapa[];
@@ -211,7 +212,11 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
 
     const e = datos.estacion;
     L.circle([e.lat, e.lon], { radius: e.radioSismosKm * 1000, color: '#38bdf8', weight: 1, dashArray: '6 6', fill: false, interactive: false }).addTo(g.estacion);
-    L.circleMarker([e.lat, e.lon], { radius: 8, color: '#0c4a6e', weight: 2, fillColor: '#38bdf8', fillOpacity: 1 })
+    const propio = htmlSimbolo(e.simbolo, 24);
+    (propio
+      ? L.marker([e.lat, e.lon], { zIndexOffset: 1000, icon: L.divIcon({ className: '', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -14],
+          html: `<span style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:3px solid #38bdf8;background:rgba(255,255,255,.9)">${propio}</span>` }) })
+      : L.circleMarker([e.lat, e.lon], { radius: 8, color: '#0c4a6e', weight: 2, fillColor: '#38bdf8', fillOpacity: 1 }))
       .bindPopup(globo(e.indicativo, [e.gps ? 'Posición del GPS' : 'Posición fija', `Radio de sismos: ${e.radioSismosKm} km`, `Radio de avisos meteo: ${e.radioMeteoKm} km del borde de la zona`]))
       .addTo(g.estacion);
 
@@ -231,7 +236,7 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
       }
     }
 
-    // APRS: verde lo oído por radio, violeta lo que llega por Internet; los objetos, cuadrados
+    // APRS: su símbolo; el aro, verde lo oído por radio y violeta lo que llega por Internet; los objetos, cuadrados
     for (const x of datos.aprs || []) {
       const color = x.via === 'RF' ? '#4ade80' : '#c084fc';
       const texto = globo(x.nombre, [
@@ -239,7 +244,15 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
         x.comentario,
         `${x.via === 'RF' ? 'Oído por radio' : 'Recibido por APRS-IS'} · ${haceCuanto(x.ultima)}`,
       ]);
-      if (x.clase === 'estacion') {
+      // Con símbolo válido, el de aprs.fi; debajo, un aro del color de la vía (redondo la estación, cuadrado el objeto)
+      const simbolo = htmlSimbolo(x.simbolo, 22);
+      if (simbolo) {
+        const forma = x.clase === 'estacion' ? 'border-radius:50%' : 'border-radius:4px';
+        L.marker([x.lat, x.lon], {
+          icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12],
+            html: `<span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;${forma};border:2px solid ${color};background:rgba(255,255,255,.85)">${simbolo}</span>` }),
+        }).bindPopup(texto).bindTooltip(x.nombre).addTo(g.aprs);
+      } else if (x.clase === 'estacion') {
         L.circleMarker([x.lat, x.lon], { radius: 6, color: '#0f172a', weight: 1.5, fillColor: color, fillOpacity: 0.95 }).bindPopup(texto).bindTooltip(x.nombre).addTo(g.aprs);
       } else {
         L.marker([x.lat, x.lon], {
@@ -347,6 +360,7 @@ export default function Mapa({ onIr, config, onGuardar }: { onIr: (p: Pantalla) 
       {error && <p className="text-sm text-amber-300">No se pudieron cargar los datos del mapa.</p>}
       {visibles.aprs && (
         <p className="text-[13px] text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
+          <span>Cada estación con su símbolo APRS; el aro dice por dónde llegó:</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-green-400 mr-1.5" />Oído por radio</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-purple-400 mr-1.5" />Recibido por APRS-IS</span>
           <span><span aria-hidden="true" className="inline-block h-2.5 w-2.5 bg-slate-400 mr-1.5" />Objetos (cuadrados)</span>

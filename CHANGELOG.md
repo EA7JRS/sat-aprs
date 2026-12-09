@@ -4,6 +4,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Mapa: cada estación APRS con su símbolo**, el del juego de aprs.fi (hessu/aprs-symbols, como la app Android), con los superpuestos de la tabla alternativa (p. ej. un digipeater con una letra encima). Un aro alrededor sigue diciendo por dónde llegó: verde por radio y violeta por APRS-IS; redondo la estación y cuadrado el objeto o ítem. La estación propia sale con el símbolo de su configuración y aro azul. Lo que no trae un símbolo válido sigue como punto. Créditos y licencias en `public/aprs-symbols/COPYRIGHT.md`.
 - **Barra de arriba: los botones de Navtex, Wefax y el rotor**: pantalla completa, configuración (con el punto de versión nueva) y un único botón **Aspecto** con un menú: Automático (por el sol o por horario, ajustable ahí mismo), Claro, Oscuro y **Nocturno** (antes «Táctico») con sus colores ámbar, rojo, verde y azul nocturno, y aparte Emergencia. Sustituye a los dos desplegables de color de la barra y a los botones Modo Claro / Emergencia / Modo Noche de la tarjeta Equipo. El modo «Sistema» desaparece: quien lo tenía pasa a Automático.
 - **Documentación**: cómo compilar e instalar el Hamlib más reciente de GitHub en `/usr/local` junto al de Debian, actualizarlo y volver atrás (README y manual).
 - **Aviso al instalar desde una sesión de root**: `tools/instalar.sh` dice que se instala con el usuario normal y `sudo`; el README también.

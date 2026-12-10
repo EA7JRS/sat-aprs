@@ -668,27 +668,41 @@ El diario de cada servicio se ve desde su pantalla («Ver registro») o con `jou
 | WeeWX | Estación meteorológica | Parte por `wxnow.txt` o su base de datos |
 | SocketCAN | NMEA 2000 | `can0`, 250 kbit/s |
 
-### Servidor aprsc a Internet y la consola en la red local (nginx)
+### Servidor aprsc a Internet y lo demás en la red local (nginx)
 
-Cuando el equipo hace además de servidor APRS-IS público (aprsc), a Internet solo sale aprsc. La consola, Direwolf, AIS-catcher, AIS Dispatcher, Pat, Navtex y Wefax se quedan en la red local: la consola puede emitir por radio y Navtex y Wefax no tienen contraseña.
+Cuando el equipo hace además de servidor APRS-IS público (aprsc), a Internet solo sale aprsc. La consola, Direwolf, AIS-catcher, AIS Dispatcher, Pat, Navtex y Wefax se quedan en la red local: la consola puede emitir por radio y Navtex y Wefax no tienen contraseña. nginx pone cada programa en su puerto:
 
 | Puerto | Qué | Desde dónde |
 | :--- | :--- | :--- |
-| 80 | Página de estado de aprsc, por nginx | Internet |
+| 80 | Página de estado de aprsc (por nginx) | Internet |
 | 14501 | Página de estado de aprsc (aprs2.net la consulta aquí) | Internet |
 | 14580, 10152 | aprsc: clientes con filtro y feed completo | Internet |
 | 8080 TCP y UDP | aprsc: subida de posiciones por HTTP | Internet |
-| 8081 | Consola S.A.T.-APRS+, por nginx | Solo red local (nginx rechaza lo demás) |
+| 8081 | Consola S.A.T.-APRS+ (por nginx) | Solo red local |
+| 8082 | Navtex del equipo del SDR, `sdr.local:8081` (por nginx) | Solo red local |
+| 8083 | Wefax del equipo del SDR, `sdr.local:8082` (por nginx) | Solo red local |
+| 8084, 8085 | AIS Dispatcher (los suyos, cambiados en el propio programa) | Solo red local (sin abrir en el router) |
+| 8087 | AIS-catcher control, `127.0.0.1:8110` (por nginx) | Solo red local |
 | 3000 | Consola, directa | Solo el propio equipo (`HOST=127.0.0.1` en `.env`) |
 
-En el router se reenvían al equipo **solo** 80, 14501, 14580, 10152 y 8080 (TCP y UDP).
+El 8086 lo ocupa Pat (Winlink). En el router se reenvían al equipo **solo** 80, 14501, 14580, 10152 y 8080 (TCP y UDP). Lo que pasa por nginx en los puertos de la red local rechaza cualquier dirección que no sea privada.
 
-La configuración de nginx viene en `tools/nginx/sat-aprs.conf` y sustituye al sitio de ejemplo de Debian. Las órdenes, una a una:
+Archivos en `tools/nginx/`: `sat-aprs.conf` (aprsc, consola y AIS-catcher; sustituye al sitio de ejemplo de Debian), `sat-aprs-sdr.conf` (Navtex y Wefax del otro equipo) y `sat-aprs-red-local.conf` (las redes privadas que se admiten). Las órdenes, una a una:
 
 ```bash
+sudo cp /opt/sat-aprs/tools/nginx/sat-aprs-red-local.conf /etc/nginx/snippets/
 sudo cp /opt/sat-aprs/tools/nginx/sat-aprs.conf /etc/nginx/sites-available/sat-aprs
 sudo ln -sf /etc/nginx/sites-available/sat-aprs /etc/nginx/sites-enabled/sat-aprs
 sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+Navtex y Wefax, cuando el 8082 y el 8083 estén libres (AIS Dispatcher ya en 8084 y 8085) y el equipo del SDR se encuentre por su nombre (`getent hosts sdr.local` ha de dar su dirección; si no, cambie `sdr.local` por su IP fija en el archivo):
+
+```bash
+sudo cp /opt/sat-aprs/tools/nginx/sat-aprs-sdr.conf /etc/nginx/sites-available/sat-aprs-sdr
+sudo ln -sf /etc/nginx/sites-available/sat-aprs-sdr /etc/nginx/sites-enabled/sat-aprs-sdr
 sudo nginx -t
 sudo systemctl reload nginx
 ```

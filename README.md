@@ -384,7 +384,8 @@ La consola genera y valida, en **Ajustes → Configuración → «Archivos .conf
 * **`direwolf.conf`:** módem de software AFSK 1200 baudios / GMSK 9600 baudios, con `KISSPORT 8001` para la consola. Con `LOGDIR /var/log/direwolf` (carpeta legible por la consola), la pantalla **Estación → Direwolf** muestra el nivel de audio y los bits corregidos de cada trama. Sin `CBEACON`: la baliza la emite la consola, con su política de emisión.
 * **`aprx.conf`:** digipeater / I-Gate APRS. Con `rflog /var/log/aprx/aprx-rf.log` dentro de `<logging>`, la pantalla **Estación → aprx** muestra el tráfico.
 * **`weewx.conf`:** telemetría meteorológica.
-* **`pat` (`config.json`) y `axports`:** puertos de radio para Winlink / AX.25. La pantalla **Radio → Winlink** habla con Pat por su API HTTP (`http_addr`, de serie `localhost:8080`).
+* **`pat` (`config.json`) y `axports`:** puertos de radio para Winlink / AX.25. La pantalla **Radio → Winlink** habla con Pat por su API HTTP (`http_addr`, de serie `localhost:8080`; con aprsc en el mismo equipo, otro puerto, porque aprsc usa el 8080).
+* **nginx (`tools/nginx/sat-aprs.conf`):** con aprsc como servidor APRS-IS público en el mismo equipo, solo aprsc sale a Internet (estado en el puerto 80 y en el 14501, clientes en 14580 y 10152, subida de posiciones en 8080) y la consola queda en el puerto 8081 solo para la red local. Órdenes y puertos del router en el manual, apartado 12.
 
 ---
 

@@ -4,6 +4,8 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **aprsc a Internet y la consola en la red local**: `tools/nginx/sat-aprs.conf` pone la página de estado de aprsc en el puerto 80 y la consola en el 8081, este solo para la red local; la consola, con `HOST=127.0.0.1`, deja de escuchar en la red por el 3000. Puertos que se abren en el router y órdenes en el manual (apartado 12). Comprobado el reenvío de nginx con servidores de prueba; sin probar en el equipo.
+
 - **Columna de la izquierda como la del rotor**: en el escritorio, cada grupo con su nombre y todas sus pantallas a la vista (sin la fila de pestañas); en el móvil sigue la fila de grupos con sus pestañas. Grupos: Inicio, Avisos, Mapa, Radio, Estación (los programas de la estación: Direwolf, aprx, WeeWX, WX3in1, APRS LoRa+), **Ajustes** (Estación APRS, Conectividad, Configuración) y Sistema (Equipo, Pruebas).
 - **Mapa: barcos por tipo**, con los colores de las apps de AIS: carga seca (verde), petroleros y tanques (rojo), pasaje (azul), pesca (naranja), servicio (cian), recreo (violeta), offshore (verde azulado), militar (gris con borde rojo) y sin tipo (gris). Cada grupo se enciende y se apaga con su interruptor (se recuerda en el navegador) y el globo dice el grupo. Ro-Ro y portacontenedores salen en la lista pero vacíos: el tipo de barco del AIS (70-79) no los distingue de otro carguero, y van en carga seca. Offshore es el tipo 33 (dragado y trabajos submarinos).
 - **Sistema reorganizado: un dato, un sitio**, como la WebUI del iGate:

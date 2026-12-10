@@ -647,7 +647,8 @@ El diario de cada servicio se ve desde su pantalla («Ver registro») o con `jou
 
 | Servicio | Para qué | Enlace con la consola |
 | :--- | :--- | :--- |
-| `sat-aprs` | La consola y el servicio | HTTP 3000 |
+| `sat-aprs` | La consola y el servicio | HTTP 3000 (con nginx delante: 8081, solo red local) |
+| aprsc | Servidor APRS-IS | Estado HTTP 14501 (con nginx: 80); clientes 14580, feed completo 10152, subida de posiciones 8080 |
 | gpsd | Posición GPS | TCP 2947 |
 | ntpsec | Hora | `ntpq` |
 | Direwolf | Módem/TNC | KISS TCP 8001; registro CSV en `/var/log/direwolf` |
@@ -659,13 +660,48 @@ El diario de cada servicio se ve desde su pantalla («Ver registro») o con `jou
 | Caja APRS LoRa+ Rotor | Rotor | TCP 4534 (JSON, con PIN) |
 | Nodo DX | Cluster | Telnet (7300 de serie) |
 | DAPNET | Buscapersonas | `hampager.de` (HTTPS) |
-| Pat | Winlink | HTTP 8080 (`pat http`) |
+| Pat | Winlink | HTTP 8080 (`pat http`); con aprsc en el mismo equipo, otro puerto (8080 es de aprsc) |
 | AIS-catcher / rtl_ais | AIS | UDP 10110 (o TCP) |
 | readsb / dump1090 | ADS-B | SBS TCP 30003 |
 | `navtex-receiver`, `navtex-web` (EA7JRS/Navtex, en este u otro equipo) | NAVTEX en 518 y 490 kHz, o 4209,5 kHz | HTTP `8081` en este equipo (`tools/instalar-navtex.sh`) u `8080` en otro: `/api/messages`, `/api/status`, `/api/settings`, `/api/gps`, `/estaciones.json` |
 | InmarScope | Inmarsat-C EGC | UDP 5556 (JSON) |
 | WeeWX | Estación meteorológica | Parte por `wxnow.txt` o su base de datos |
 | SocketCAN | NMEA 2000 | `can0`, 250 kbit/s |
+
+### Servidor aprsc a Internet y la consola en la red local (nginx)
+
+Cuando el equipo hace además de servidor APRS-IS público (aprsc), a Internet solo sale aprsc. La consola, Direwolf, AIS-catcher, AIS Dispatcher, Pat, Navtex y Wefax se quedan en la red local: la consola puede emitir por radio y Navtex y Wefax no tienen contraseña.
+
+| Puerto | Qué | Desde dónde |
+| :--- | :--- | :--- |
+| 80 | Página de estado de aprsc, por nginx | Internet |
+| 14501 | Página de estado de aprsc (aprs2.net la consulta aquí) | Internet |
+| 14580, 10152 | aprsc: clientes con filtro y feed completo | Internet |
+| 8080 TCP y UDP | aprsc: subida de posiciones por HTTP | Internet |
+| 8081 | Consola S.A.T.-APRS+, por nginx | Solo red local (nginx rechaza lo demás) |
+| 3000 | Consola, directa | Solo el propio equipo (`HOST=127.0.0.1` en `.env`) |
+
+En el router se reenvían al equipo **solo** 80, 14501, 14580, 10152 y 8080 (TCP y UDP).
+
+La configuración de nginx viene en `tools/nginx/sat-aprs.conf` y sustituye al sitio de ejemplo de Debian. Las órdenes, una a una:
+
+```bash
+sudo cp /opt/sat-aprs/tools/nginx/sat-aprs.conf /etc/nginx/sites-available/sat-aprs
+sudo ln -sf /etc/nginx/sites-available/sat-aprs /etc/nginx/sites-enabled/sat-aprs
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+Y para que la consola deje de escuchar en la red por el 3000 (solo si `.env` no tiene ya una línea `HOST=`):
+
+```bash
+grep -c '^HOST=' /opt/sat-aprs/.env
+echo 'HOST=127.0.0.1' | sudo tee -a /opt/sat-aprs/.env
+sudo systemctl restart sat-aprs
+```
+
+A partir de ahí la consola se abre en `http://aprs.local:8081/` y pide el token de administrador (lo que llega por nginx no cuenta como local; no ponga `SAT_TRUST_LOCALHOST=on`). Si se instala Navtex en este mismo equipo con `tools/instalar-navtex.sh`, que usa el 8081, hay que darle otro puerto.
 
 Archivos de la consola, en su carpeta de instalación:
 

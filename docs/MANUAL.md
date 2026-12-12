@@ -683,13 +683,13 @@ Cuando el equipo hace además de servidor APRS-IS público (aprsc), a Internet s
 | 8084 | Navtex de este equipo (`WEB_PORT` en `/etc/default/navtex`) | Solo red local |
 | 8085 | Wefax del equipo del SDR, `sdr.local:8082` (por nginx) | Solo red local |
 | 8086 | AIS-catcher control, `127.0.0.1:8110` (por nginx) | Solo red local |
-| 8087 | APRS LoRa+ Rotor del equipo del SDR, `sdr.local:8080` (por nginx) | Solo red local |
+| 8087 | APRS LoRa+ Rotor de este equipo (`net.webPort` en `/etc/aprs-lora-plus-rotor/config.json`; su 8080 de serie es de aprsc) | Solo red local |
 | 8088 | Pat (Winlink), `http_addr` de su `config.json` | Solo el propio equipo |
 | 3000 | Consola, directa | Solo el propio equipo (`HOST=127.0.0.1` en `.env`) |
 
 En el router se reenvían al equipo **solo** 80, 14501, 14580, 10152 y 8080 (TCP y UDP). Lo que pasa por nginx en los puertos de la red local rechaza cualquier dirección que no sea privada.
 
-Archivos en `tools/nginx/`: `sat-aprs.conf` (aprsc, consola y AIS-catcher; sustituye al sitio de ejemplo de Debian), `sat-aprs-sdr.conf` (rotor y Wefax del otro equipo) y `sat-aprs-red-local.conf` (las redes privadas que se admiten). Las órdenes, una a una:
+Archivos en `tools/nginx/`: `sat-aprs.conf` (aprsc, consola y AIS-catcher; sustituye al sitio de ejemplo de Debian), `sat-aprs-sdr.conf` (Wefax del otro equipo) y `sat-aprs-red-local.conf` (las redes privadas que se admiten). Las órdenes, una a una:
 
 ```bash
 sudo cp /opt/sat-aprs/tools/nginx/sat-aprs-red-local.conf /etc/nginx/snippets/
@@ -700,7 +700,7 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-Rotor y Wefax del otro equipo, cuando el 8085 esté libre (Navtex de este equipo ya en el 8084) y el equipo del SDR se encuentre por su nombre (`getent hosts sdr.local` ha de dar su dirección; si no, cambie `sdr.local` por su IP fija en el archivo):
+Wefax del otro equipo, cuando el 8085 esté libre (Navtex de este equipo ya en el 8084): ponga antes en el archivo la IP fija del equipo del SDR en lugar de `sdr.local` (Debian no traduce los nombres `.local`, y si nginx no encuentra el equipo al arrancar no arranca entero, tampoco la página de aprsc; la IP se ve con `avahi-resolve -4 -n sdr.local`, del paquete `avahi-utils`):
 
 ```bash
 sudo cp /opt/sat-aprs/tools/nginx/sat-aprs-sdr.conf /etc/nginx/sites-available/sat-aprs-sdr
@@ -715,6 +715,19 @@ Y para que la consola deje de escuchar en la red por el 3000 (solo si `.env` no 
 grep -c '^HOST=' /opt/sat-aprs/.env
 echo 'HOST=127.0.0.1' | sudo tee -a /opt/sat-aprs/.env
 sudo systemctl restart sat-aprs
+```
+
+Con el cortafuegos `ufw` activo, la red local necesita además su regla para 8081 a 8088 (una por red privada), e Internet las de aprsc:
+
+```bash
+sudo ufw allow from 192.168.0.0/16 to any port 8081:8088 proto tcp comment 'Programas de la estacion'
+sudo ufw allow from 10.0.0.0/8 to any port 8081:8088 proto tcp comment 'Programas de la estacion'
+sudo ufw allow from 172.16.0.0/12 to any port 8081:8088 proto tcp comment 'Programas de la estacion'
+sudo ufw allow from fe80::/10 to any port 8081:8088 proto tcp comment 'Programas de la estacion'
+sudo ufw allow 80,14501/tcp comment 'aprsc: pagina de estado publica'
+sudo ufw allow 14580/tcp comment 'aprsc: clientes APRS-IS'
+sudo ufw allow 10152/tcp comment 'aprsc: feed completo'
+sudo ufw allow 8080 comment 'aprsc: subida de posiciones'
 ```
 
 A partir de ahí la consola se abre en `http://aprs.local:8081/` y pide el token de administrador (lo que llega por nginx no cuenta como local; no ponga `SAT_TRUST_LOCALHOST=on`). Si se instala Navtex en este mismo equipo con `tools/instalar-navtex.sh`, que usa el 8081, hay que pasarlo al 8084; y en Radio → Winlink, la dirección de Pat pasa a `http://127.0.0.1:8088`.

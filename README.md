@@ -385,7 +385,7 @@ La consola genera y valida, en **Ajustes → Configuración → «Archivos .conf
 * **`aprx.conf`:** digipeater / I-Gate APRS. Con `rflog /var/log/aprx/aprx-rf.log` dentro de `<logging>`, la pantalla **Estación → aprx** muestra el tráfico.
 * **`weewx.conf`:** telemetría meteorológica.
 * **`pat` (`config.json`) y `axports`:** puertos de radio para Winlink / AX.25. La pantalla **Radio → Winlink** habla con Pat por su API HTTP (`http_addr`, de serie `localhost:8080`; con aprsc en el mismo equipo, otro puerto, porque aprsc usa el 8080).
-* **nginx (`tools/nginx/sat-aprs.conf`):** con aprsc como servidor APRS-IS público en el mismo equipo, solo aprsc sale a Internet (estado en el puerto 80 y en el 14501, clientes en 14580 y 10152, subida de posiciones en 8080) y, solo para la red local, la consola en el 8081, Navtex y Wefax del equipo del SDR en el 8082 y el 8083, AIS Dispatcher en 8084 y 8085 y AIS-catcher control en el 8087. Órdenes y puertos del router en el manual, apartado 12.
+* **nginx (`tools/nginx/sat-aprs.conf`):** con aprsc como servidor APRS-IS público en el mismo equipo, solo aprsc sale a Internet (estado en el puerto 80 y en el 14501, clientes en 14580 y 10152, subida de posiciones en 8080) y, solo para la red local, la consola en el 8081, AIS Dispatcher en 8082 y 8083, Navtex en el 8084, Wefax y el rotor del equipo del SDR en el 8085 y el 8087, AIS-catcher control en el 8086 y Pat en el 8088. Órdenes y puertos del router en el manual, apartado 12.
 
 ---
 

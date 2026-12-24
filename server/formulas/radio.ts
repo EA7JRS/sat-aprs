@@ -5,7 +5,8 @@
 
 /** Localizador Maidenhead de 6 caracteres (p. ej. IM77aj) para una posición. */
 export function maidenhead(lat: number, lon: number): string {
-  const lo = Math.min(359.999999, Math.max(0, lon + 180)), la = Math.min(179.999999, Math.max(0, lat + 90));
+  // La longitud da la vuelta (180° E es 180° O: AJ00aa, caso obligatorio de la IARU); la latitud se detiene en los polos.
+  const lo = (((lon + 180) % 360) + 360) % 360, la = Math.min(179.999999, Math.max(0, lat + 90));
   const A = 'A'.charCodeAt(0), a = 'a'.charCodeAt(0);
   return String.fromCharCode(A + Math.floor(lo / 20)) + String.fromCharCode(A + Math.floor(la / 10)) +
     Math.floor((lo % 20) / 2) + Math.floor(la % 10) +

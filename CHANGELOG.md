@@ -4,6 +4,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Localizador en 180°**: la longitud da la vuelta (+180° es `AJ00aa`, no `RJ90xa`), como exige la IARU. Mismos casos de prueba que `aprs-core`. Fuera una segunda función de localizador en `App.tsx` que no usaba nadie.
 - **Decodificador APRS entrante mejorado** (lo que se sitúa en el mapa), con la lógica de la app Android y el DM-32:
   - **Mic-E con estado y emergencia**: los tres primeros caracteres del destino dan el estado (Off Duty…Emergency, Custom-n o desconocido si mezcla estándar y personalizado); el código 000 marca **emergencia** (`estadoMicE` y `emergencia` en la posición), útil para que una baliza Mic-E de socorro se distinga en el mapa.
   - **`!DAO!` (APRS 1.1) afina la posición** en vez de descartarse: un dígito más de minuto en latitud y longitud (datum en mayúscula = milésimas de minuto; en minúscula = base-91).

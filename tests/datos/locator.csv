@@ -1,0 +1,12 @@
+# Localizador IARU (Maidenhead). Casos obligatorios del VHF Handbook 10.03 de la IARU Region 1, apartado 20.2.7,
+# y limites propios. Se compara sin distinguir mayusculas de minusculas.
+# nombre,latitud,longitud,localizador de 6
+Polo sur,-90,-180,AA00AA
+Polo norte,90,-180,AR09AX
+Ecuador 0 E,0,0,JJ00AA
+Ecuador 180 E,0,180,AJ00AA
+Antartida,-80,-160,BB00AA
+Torre Eiffel,48.858222,2.2945,JN18DU
+Ecuador 180 W,0,-180,AJ00AA
+Junto a 180 E,0,179.99999,RJ90XA
+Fiyi al este de 180,-16.8,180.1,AH03BE

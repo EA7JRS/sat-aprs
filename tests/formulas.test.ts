@@ -162,6 +162,14 @@ test('náutica complementaria', () => {
   assert.deepEqual([0, 45, 247, 350].map(nautica.compassPointEs), ['N', 'NE', 'OSO', 'N']);
 });
 
+test('localizador: casos obligatorios de la IARU y límites (el mismo archivo que aprs-core)', () => {
+  const casos = fs.readFileSync(path.join(process.cwd(), 'tests/datos/locator.csv'), 'utf8')
+    .split(/\r?\n/).filter((l) => l && !l.startsWith('#')).map((l) => l.split(','));
+  assert.equal(casos.length, 9);
+  for (const [nombre, lat, lon, esperado] of casos) assert.equal(radio.maidenhead(Number(lat), Number(lon)).toUpperCase(), esperado, nombre);
+  assert.equal(radio.maidenhead(0, -180 - 1e-15), 'AJ00aa'); // el redondeo no saca la longitud del rango
+});
+
 test('radio', () => {
   assert.equal(radio.maidenhead(37.3891, -5.9845), 'IM77aj'); // Sevilla (centro; al oeste de 6° O ya es IM67)
   assert.equal(radio.maidenhead(40.4168, -3.7038), 'IN80dk'); // Madrid

@@ -55,26 +55,6 @@ import { HeartPulse, Mail, Lock, Shield, Key, AlertCircle, Terminal, UserPlus } 
 import { HelpCircle } from 'lucide-react';
 import { customFetch } from './utils/customFetch';
 
-// Maidenhead Locator converter for GPS latitude/longitude (standard HamClock feature)
-function getMaidenheadLocator(lat: number, lon: number): string {
-  let l = lon + 180;
-  let b = lat + 90;
-
-  let f1 = Math.floor(l / 20);
-  let f2 = Math.floor(b / 10);
-  let field = String.fromCharCode(65 + f1) + String.fromCharCode(65 + f2);
-
-  let s1 = Math.floor((l % 20) / 2);
-  let s2 = Math.floor(b % 10);
-  let square = s1.toString() + s2.toString();
-
-  let sub1 = Math.floor((l % 2 % 2) * 12);
-  let sub2 = Math.floor((b % 1) * 24);
-  let subsquare = String.fromCharCode(97 + sub1) + String.fromCharCode(97 + sub2);
-
-  return field + square + subsquare;
-}
-
 // Band propagation condition helper (standard HamClock feature)
 function getBandStatusText(band: string, sfi: number, kp: number) {
   const isStorm = kp >= 4.5;

@@ -4,6 +4,12 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Decodificador APRS entrante mejorado** (lo que se sitúa en el mapa), con la lógica de la app Android y el DM-32:
+  - **Mic-E con estado y emergencia**: los tres primeros caracteres del destino dan el estado (Off Duty…Emergency, Custom-n o desconocido si mezcla estándar y personalizado); el código 000 marca **emergencia** (`estadoMicE` y `emergencia` en la posición), útil para que una baliza Mic-E de socorro se distinga en el mapa.
+  - **`!DAO!` (APRS 1.1) afina la posición** en vez de descartarse: un dígito más de minuto en latitud y longitud (datum en mayúscula = milésimas de minuto; en minúscula = base-91).
+  - **Telemetría base-91 del comentario** (APRS 1.2, `|ss…|`): secuencia, hasta cinco analógicos y los ocho bits digitales (`telemetria`).
+  - **Altitud** de `/A=` (pies) y del campo Mic-E `xxx}` (base-91), en metros (`altitudM`).
+  - **PHGR y DFS** ya no ensucian el comentario (el 5.º dígito PHGR de balizas/hora y la extensión DFS).
 - **aprsc a Internet y lo demás en la red local**: con nginx (`tools/nginx/`), la página de estado de aprsc en el puerto 80 y, solo para la red local, la consola en el 8081, AIS Dispatcher en 8082 y 8083, Navtex de este equipo en el 8084, Wefax y el rotor del equipo del SDR en el 8085 y el 8087, AIS-catcher control en el 8086 y Pat en el 8088 (solo local); la consola, con `HOST=127.0.0.1`, deja de escuchar en la red por el 3000. Puertos que se abren en el router y órdenes en el manual (apartado 12). Comprobados los reenvíos de nginx con servidores de prueba; sin probar en el equipo.
 
 - **Columna de la izquierda como la del rotor**: en el escritorio, cada grupo con su nombre y todas sus pantallas a la vista (sin la fila de pestañas); en el móvil sigue la fila de grupos con sus pestañas. Grupos: Inicio, Avisos, Mapa, Radio, Estación (los programas de la estación: Direwolf, aprx, WeeWX, WX3in1, APRS LoRa+), **Ajustes** (Estación APRS, Conectividad, Configuración) y Sistema (Equipo, Pruebas).

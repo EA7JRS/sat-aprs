@@ -24,6 +24,14 @@ export interface PosicionAprs {
   /** Rumbo (grados verdaderos) y velocidad, si la trama los lleva y se mueve. */
   rumbo?: number;
   velocidadKmh?: number;
+  /** Altitud en metros, de «/A=» (pies) o del campo Mic-E «xxx}». */
+  altitudM?: number;
+  /** Estado Mic-E legible (Off Duty…Emergency, Custom-n o Unknown), solo en tramas Mic-E. */
+  estadoMicE?: string;
+  /** true si la estación declara emergencia (Mic-E código 000). */
+  emergencia?: boolean;
+  /** Telemetría base-91 del comentario (APRS 1.2, «|ss…|»): secuencia, hasta 5 analógicos y los 8 bits digitales. */
+  telemetria?: { seq: number; analog: number[]; bits?: number };
 }
 
 const enRango = (lat: number, lon: number) =>
@@ -32,18 +40,57 @@ const enRango = (lat: number, lon: number) =>
 function limpiarComentario(texto: string): string {
   return texto
     .replace(/^\d{3}\/\d{3}/, '')            // rumbo/velocidad
-    .replace(/^PHG\d{4}\/?/, '')             // potencia-altura-ganancia
+    .replace(/^PHG\d{4,5}\/?/, '')           // potencia-altura-ganancia (+ 5º dígito PHGR, balizas/hora)
     .replace(/^RNG\d{4}/, '')
+    .replace(/^DFS\d{4}\/?/, '')             // fuerza-altura-ganancia-directividad del omni DF (APRS 1.0.1)
     .replace(/\/A=-?\d{5,6}/, '')            // altitud
     .replace(/\|[!-{]{4,}\|/, '')            // telemetría base91
-    .replace(/![!-{]{3}!/, '')               // precisión extra (DAO)
+    .replace(/![!-{ ]{3}!/, '')              // precisión extra (DAO)
     .replace(/[^\x20-\x7e]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
 }
 
-interface Cruda { lat: number; lon: number; simbolo: string; resto: string; rumbo?: number; velocidadKmh?: number }
+interface Cruda {
+  lat: number; lon: number; simbolo: string; resto: string;
+  rumbo?: number; velocidadKmh?: number; altitudM?: number; estadoMicE?: string; emergencia?: boolean;
+}
+
+const PIE_M = 0.3048;
+
+/**
+ * «!DAO!» (APRS 1.1, aprs.org/aprs12/datum.txt): afina la posición con un dígito más de
+ * minuto en latitud y longitud. Datum en mayúscula = dígito 0-9 (milésimas de minuto);
+ * en minúscula = base-91 ((char−33)·1,1·0,0001′). Se suma a la magnitud de cada coordenada.
+ */
+function aplicarDao(lat: number, lon: number, resto: string): { lat: number; lon: number } {
+  const m = /!([A-Za-z])([!-{ ])([!-{ ])!/.exec(resto);
+  if (!m) return { lat, lon };
+  const d = m[1];
+  let addLatMin: number, addLonMin: number;
+  if (d >= 'A' && d <= 'Z') {
+    const a = m[2].charCodeAt(0) - 48, o = m[3].charCodeAt(0) - 48;   // dígitos ASCII '0'..'9'
+    if (a < 0 || a > 9 || o < 0 || o > 9) return { lat, lon };
+    addLatMin = a * 0.001; addLonMin = o * 0.001;
+  } else if (d >= 'a' && d <= 'z') {
+    addLatMin = (m[2].charCodeAt(0) - 33) * 1.1 * 0.0001;
+    addLonMin = (m[3].charCodeAt(0) - 33) * 1.1 * 0.0001;
+  } else return { lat, lon };
+  return { lat: lat + Math.sign(lat || 1) * addLatMin / 60, lon: lon + Math.sign(lon || 1) * addLonMin / 60 };
+}
+
+/** Telemetría base-91 del comentario (APRS 1.2): «|ss a1 … a5 bb|», cada par = (c1−33)·91+(c2−33). */
+function leerTelemetriaBase91(resto: string): PosicionAprs['telemetria'] {
+  const m = /\|([!-{]{2}(?:[!-{]{2}){1,6})\|/.exec(resto);
+  if (!m) return undefined;
+  const pares: number[] = [];
+  for (let i = 0; i + 1 < m[1].length; i += 2) pares.push((m[1].charCodeAt(i) - 33) * 91 + (m[1].charCodeAt(i + 1) - 33));
+  const seq = pares.shift()!;
+  const analog = pares.slice(0, 5);
+  const bits = pares.length > 5 ? pares[5] : undefined;   // 6º par = los 8 bits digitales (0..255)
+  return { seq, analog, ...(bits !== undefined ? { bits } : {}) };
+}
 
 const NUDO_KMH = 1.852;
 /** Rumbo y velocidad válidos (en nudos) o nada: parado o sin dato no cuenta como movimiento. */
@@ -113,8 +160,14 @@ function micE(destino: string, info: string): Cruda | null {
   let lon = grados + (minutos + centesimas / 100) / 60;
   if (oeste) lon = -lon;
   if (!enRango(lat, lon)) return null;
-  // Tras el símbolo puede ir el tipo de equipo (>, ], `, ') y la altitud «xxx}»
-  const resto = info.slice(9).replace(/^[>\]`']/, '').replace(/^[!-{]{3}\}/, '');
+  // Tras el símbolo puede ir el tipo de equipo (>, ], `, ') y la altitud «xxx}» (base-91, −10000 m)
+  let cola = info.slice(9).replace(/^[>\]`']/, '');
+  let altitudM: number | undefined;
+  const alt = /^([!-{])([!-{])([!-{])\}/.exec(cola);
+  if (alt) {
+    altitudM = (alt[1].charCodeAt(0) - 33) * 8281 + (alt[2].charCodeAt(0) - 33) * 91 + (alt[3].charCodeAt(0) - 33) - 10000;
+    cola = cola.slice(4);
+  }
   // Velocidad (nudos) y rumbo en los tres bytes siguientes a la longitud
   const sp = info.charCodeAt(4) - 28;
   const dc = info.charCodeAt(5) - 28;
@@ -123,7 +176,28 @@ function micE(destino: string, info: string): Cruda | null {
   let rumbo = (dc % 10) * 100 + se;
   if (nudos >= 800) nudos -= 800;
   if (rumbo >= 400) rumbo -= 400;
-  return { lat, lon, simbolo: info[8] + info[7], resto, ...movimiento(rumbo, nudos) };
+  return { lat, lon, simbolo: info[8] + info[7], resto: cola, ...movimiento(rumbo, nudos), ...(altitudM !== undefined ? { altitudM } : {}), ...estadoMicE(destino) };
+}
+
+const MICE_STD: Record<number, string> = { 7: 'Off Duty', 6: 'En Route', 5: 'In Service', 4: 'Returning', 3: 'Committed', 2: 'Special', 1: 'Priority' };
+const MICE_CUSTOM: Record<number, string> = { 7: 'Custom-0', 6: 'Custom-1', 5: 'Custom-2', 4: 'Custom-3', 3: 'Custom-4', 2: 'Custom-5', 1: 'Custom-6' };
+
+/**
+ * Estado Mic-E (APRS 1.0.1 cap. 10): los tres primeros caracteres del destino dan tres bits.
+ * Código 000 = Emergency; 111 = Off Duty. A-K marca mensaje personalizado, P-Z estándar; mezcla = desconocido.
+ */
+function estadoMicE(destino: string): { estadoMicE: string; emergencia: boolean } {
+  let code = 0, hayStd = false, hayCustom = false;
+  for (let i = 0; i < 3; i++) {
+    const c = destino[i];
+    let bit = 0;
+    if (c >= 'A' && c <= 'K') { bit = 1; hayCustom = true; }
+    else if (c >= 'P' && c <= 'Z') { bit = 1; hayStd = true; }
+    code = (code << 1) | bit;
+  }
+  if (code === 0) return { estadoMicE: 'Emergency', emergencia: true };
+  const estadoMicE = hayCustom && hayStd ? 'Unknown' : hayCustom ? MICE_CUSTOM[code] : MICE_STD[code];
+  return { estadoMicE, emergencia: false };
 }
 
 /**
@@ -134,11 +208,20 @@ export function leerPosicionAprs(origen: string, destino: string, info: string, 
   if (!info || !origen) return null;
   const emisor = origen.trim().toUpperCase();
   const tipo = info[0];
-  const hecha = (c: Cruda | null, nombre = emisor, clase: PosicionAprs['clase'] = 'estacion', baja = false): PosicionAprs | null =>
-    c ? {
-      nombre, origen: emisor, clase, lat: c.lat, lon: c.lon, simbolo: c.simbolo, comentario: limpiarComentario(c.resto), baja,
+  const hecha = (c: Cruda | null, nombre = emisor, clase: PosicionAprs['clase'] = 'estacion', baja = false): PosicionAprs | null => {
+    if (!c) return null;
+    const { lat, lon } = aplicarDao(c.lat, c.lon, c.resto);
+    const altFt = /\/A=(-?\d{5,6})/.exec(c.resto);
+    const altitudM = c.altitudM !== undefined ? c.altitudM : altFt ? Math.round(parseInt(altFt[1], 10) * PIE_M) : undefined;
+    const telemetria = leerTelemetriaBase91(c.resto);
+    return {
+      nombre, origen: emisor, clase, lat, lon, simbolo: c.simbolo, comentario: limpiarComentario(c.resto), baja,
       ...(c.rumbo !== undefined && c.velocidadKmh !== undefined ? { rumbo: c.rumbo, velocidadKmh: c.velocidadKmh } : {}),
-    } : null;
+      ...(altitudM !== undefined ? { altitudM } : {}),
+      ...(c.estadoMicE !== undefined ? { estadoMicE: c.estadoMicE, emergencia: c.emergencia } : {}),
+      ...(telemetria ? { telemetria } : {}),
+    };
+  };
 
   switch (tipo) {
     case '!':

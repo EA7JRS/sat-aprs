@@ -184,19 +184,17 @@ export function analizarTrama(texto: string, estacion: LatLon | null): Analisis 
       campos.push({ nombre: 'Longitud', valor: `${fmt(p.lon)}°` });
       campos.push({ nombre: 'Símbolo', valor: `${p.simbolo}${nombreSimbolo(p.simbolo) ? ` · ${nombreSimbolo(p.simbolo)}` : ''} (tabla «${p.simbolo[0]}», código «${p.simbolo[1]}»)` });
       if (p.rumbo !== undefined && p.velocidadKmh !== undefined) campos.push({ nombre: 'Rumbo y velocidad', valor: `${Math.round(p.rumbo)}° · ${Math.round(p.velocidadKmh)} km/h` });
-      const alt = /\/A=(-?\d{5,6})/.exec(t.info);
-      if (alt) campos.push({ nombre: 'Altitud', valor: `${Math.round(Number(alt[1]) * 0.3048)} m` });
-      const phg = /PHG(\d)(\d)(\d)(\d)/.exec(t.info);
-      if (phg) {
-        const pot = Number(phg[1]) ** 2, alto = Math.round(10 * 2 ** Number(phg[2]) * 0.3048);
-        campos.push({ nombre: 'PHG', valor: `${pot} W · ${alto} m sobre el terreno · ${phg[3]} dB · ${phg[4] === '0' ? 'omnidireccional' : `hacia ${Number(phg[4]) * 45}°`}` });
+      if (p.altitudM !== undefined) campos.push({ nombre: 'Altitud', valor: `${p.altitudM} m` });
+      if (p.phg) {
+        const g = p.phg;
+        campos.push({ nombre: 'PHG', valor: `${g.potenciaW} W · ${Math.round(g.alturaPies * 0.3048)} m sobre el terreno · ${g.gananciaDb} dB · ${g.rumbo === null ? 'omnidireccional' : `hacia ${g.rumbo}°`}${g.balizasHora ? ` · ${g.balizasHora} balizas/h` : ''}` });
       }
       if (p.comentario) campos.push({ nombre: 'Comentario', valor: p.comentario });
       const d = estacion ? gcDistanceKm(estacion, p) : null;
       posicion = { lat: p.lat, lon: p.lon, simbolo: p.simbolo, distanciaKm: d, rumbo: estacion ? gcInitialBearing(estacion, p) : null };
       if (d !== null) campos.push({ nombre: 'Desde la estación', valor: `${d < 10 ? d.toFixed(1) : Math.round(d)} km al ${String(Math.round(posicion.rumbo!)).padStart(3, '0')}°` });
     } else if (tipo === 'estado') {
-      campos.push({ nombre: 'Estado', valor: t.info.slice(1) });
+      campos.push({ nombre: 'Estado', valor: t.info.slice(1).replace(/^\d{6}z/, '') });
     } else if (tipo === 'telemetria' && t.info.startsWith('T#')) {
       const v = t.info.slice(2).split(',');
       campos.push({ nombre: 'Secuencia', valor: v[0] ?? '' });

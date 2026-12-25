@@ -4,6 +4,12 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Vectores APRS comunes** (`tests/datos/aprs.tsv`, el mismo archivo que `aprs-core`), y lo que no coincidía:
+  - Los bytes de rumbo y velocidad de una posición comprimida se leen como altitud cuando el tipo lo dice; antes salía un rumbo y una velocidad falsos. En una estación meteorológica son el viento, no movimiento.
+  - PHGR: la tasa cuenta solo con su barra; el analizador la muestra. `/A=` detrás de un PHG ya no ensucia el comentario.
+  - Un mensaje con acuse incluido (`{12}34`) confirma también el nuestro.
+  - Se sitúan las tramas GPS en crudo con posición válida, y no las Mic-E dañadas ni los minutos imposibles.
+  - «EMERGENCY» en el comentario marca emergencia, como en los demás equipos. Terceros: un solo nivel.
 - **Localizador en 180°**: la longitud da la vuelta (+180° es `AJ00aa`, no `RJ90xa`), como exige la IARU. Mismos casos de prueba que `aprs-core`. Fuera una segunda función de localizador en `App.tsx` que no usaba nadie.
 - **Decodificador APRS entrante mejorado** (lo que se sitúa en el mapa), con la lógica de la app Android y el DM-32:
   - **Mic-E con estado y emergencia**: los tres primeros caracteres del destino dan el estado (Off Duty…Emergency, Custom-n o desconocido si mezcla estándar y personalizado); el código 000 marca **emergencia** (`estadoMicE` y `emergencia` en la posición), útil para que una baliza Mic-E de socorro se distinga en el mapa.

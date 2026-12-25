@@ -301,7 +301,11 @@ export function leerPosicionAprs(origen: string, destino: string, info: string, 
   }
 }
 
-/** Trama GPS en crudo ($--RMC o $--GGA), solo con posición válida. No lleva símbolo: se dibuja como un punto. */
+/**
+ * Trama GPS en crudo ($--RMC o $--GGA), solo con posición válida. No lleva símbolo: se dibuja como un punto. De RMC salen
+ * la velocidad (nudos) y, si se mueve, el rumbo verdadero; de GGA, la altitud sobre el mar. Las mismas reglas que
+ * `aprs_fmt.c` de aprs-core (lo que lee Dire Wolf).
+ */
 function nmea(info: string): Cruda | null {
   const f = info.split('*')[0].split(','), tipo = f[0].slice(3);
   const i = tipo === 'RMC' ? 3 : tipo === 'GGA' ? 2 : 0;
@@ -312,6 +316,19 @@ function nmea(info: string): Cruda | null {
     if (!t || !new RegExp(`^\\d{${n + 2}}(\\.\\d+)?$`).test(t) || Number(t.slice(n)) >= 60) return NaN;
     return Number(t.slice(0, n)) + Number(t.slice(n)) / 60;
   };
+  const numero = (t: string | undefined): number => (t && /^-?\d{0,6}(\.\d*)?$/.test(t) && /\d/.test(t) ? Number(t) : NaN);
   const lat = grados(f[i], 2) * (f[i + 1] === 'S' ? -1 : 1), lon = grados(f[i + 2], 3) * (f[i + 3] === 'W' ? -1 : 1);
-  return enRango(lat, lon) ? { lat, lon, simbolo: '//', resto: '' } : null;
+  if (!enRango(lat, lon)) return null;
+  const cruda: Cruda = { lat, lon, simbolo: '//', resto: '' };
+  if (i === 3) {
+    const nudos = numero(f[7]), rumbo = numero(f[8]);
+    if (nudos >= 0 && nudos < 5000 && Math.round(nudos * NUDO_KMH) > 0) { // parado no cuenta como movimiento
+      cruda.velocidadKmh = Math.round(nudos * NUDO_KMH * 10) / 10;
+      if (rumbo >= 0 && rumbo <= 360) cruda.rumbo = Math.round(rumbo) % 360;
+    }
+  } else {
+    const m = numero(f[9]);
+    if (m > -1000 && m < 99999) cruda.altitudM = m < 0 ? -Math.round(-m) : Math.round(m);
+  }
+  return cruda;
 }

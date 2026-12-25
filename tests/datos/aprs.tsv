@@ -7,6 +7,9 @@
 # temp: grados C (0,1). press: hPa (0,1). rain: mm en la ultima hora (0,1). phgkm: alcance del PHG en km (1). tseq, ta1: numero y primer canal de telemetria.
 Posición simple	APRS	!4903.50N/07201.75W-Test	type=pos lat=49.05833 lon=-72.02917 sym=/- text=Test
 Posición con mensajería, S y E	APRS	=3352.00S/15112.00E-	type=pos lat=-33.86667 lon=151.20000 msgcap=1
+Hemisferio en minúsculas, N y W	APRS	!4903.50n/07201.75w-Test	type=pos lat=49.05833 lon=-72.02917 sym=/- text=Test
+Hemisferio en minúsculas, S y E	APRS	=3352.00s/15112.00e-	type=pos lat=-33.86667 lon=151.20000
+Hemisferio con otra letra	APRS	!4903.50X/07201.75W-	type=other
 Posición con hora	APRS	@092345z4903.50N/07201.75W>088/036	type=pos lat=49.05833 course=88 speed=67 msgcap=1
 Rumbo, velocidad y altitud	APRS	!4903.50N/07201.75W>088/036/A=001234Base	course=88 speed=67 alt=376 text=Base
 Altitud negativa	APRS	!4903.50N/07201.75W-/A=-00100	alt=-30
@@ -59,7 +62,14 @@ Contador de lluvia en bruto	APRS	!4903.50N/07201.75W_220/004t077#123b10132	temp=
 Meteorología sin posición	APRS	_10090556c220s004g005t077h00b09900	type=wx lat=- wdir=220 wind=6 gust=8 hum=100
 Telemetría T#	APRS	T#005,199,000,255,073,123,01101001	type=telem tseq=5 ta1=199
 Telemetría en base 91	APRS	!4903.50N/07201.75W-|"A&N|	type=pos tseq=123 ta1=500 text=
-GPS válido	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52	type=pos lat=33.82384 lon=-117.00620
+GPS válido	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52	type=pos lat=33.82384 lon=-117.00620 course=89 speed=80 alt=-
+GPS parado: velocidad sí, rumbo no	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,0.0,123.4,291099,13.6,E*52	type=pos speed=0 course=-
+GPS hacia el norte: 0 grados es 360	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,10.0,0.4,291099,13.6,E*52	speed=19 course=360
+GPS sin velocidad	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,,,291099,13.6,E*52	type=pos lat=33.82384 speed=- course=-
+GPS con velocidad que no es un número	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,4x.0,89.3,291099,13.6,E*52	type=pos speed=- course=-
+GPS con altitud	GPS	$GPGGA,102705,5157.9762,N,00029.3256,W,1,04,2.0,75.7,M,47.6,M,,*62	type=pos lat=51.96627 lon=-0.48876 alt=76 speed=- course=-
+GPS con altitud bajo el mar	GPS	$GPGGA,102705,5157.9762,N,00029.3256,W,1,04,2.0,-12.6,M,47.6,M,,*62	alt=-13
+GPS sin altitud	GPS	$GPGGA,102705,5157.9762,N,00029.3256,W,1,04,2.0,,M,47.6,M,,*62	type=pos alt=-
 GPS sin posición válida	GPS	$GPRMC,063909,V,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52	type=other
 GPS con latitud imposible	GPS	$GPGGA,102705,9957.9762,N,00029.3256,W,1,04,2.0,75.7,M,47.6,M,,*62	type=other
 Terceros	APRS	}EA7AAA>APRS,TCPIP,EA7BBB*:!4903.50N/07201.75W-Hola	type=pos src=EA7AAA text=Hola

@@ -4,6 +4,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **GPS en crudo** (`$GPRMC`, `$GPGGA`): además de la posición, la velocidad y el rumbo de RMC y la altitud de GGA, como los lee Dire Wolf. Salió de pasar el TNC Test CD de WA8LMF por el código de la RT-880G y comparar cada trama. `tests/datos/aprs.tsv` al día con `aprs-core` (71 casos; el hemisferio en minúsculas, que entra ahora en la norma común, aquí ya se leía).
 - **Reglas de configuración comunes** (`server/aprsReglas.ts`, la misma lógica que `aprs_rules.c` de `aprs-core`; `tests/datos/rules.tsv` es su mismo archivo de casos): passcode de APRS-IS, si un indicativo vale y qué pide una ruta de digipeaters (paradigma New-N).
   - **Un solo passcode**: la consola tenía dos funciones (la del servidor y otra en la pantalla del WX3in1). `EA7JRS -10`, con un espacio antes del guion, daba un passcode distinto en cada una.
   - `ı` y `ſ` ya no pasan por I y S en un indicativo (JavaScript las convierte al poner mayúsculas).

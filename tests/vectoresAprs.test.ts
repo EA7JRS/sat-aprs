@@ -61,7 +61,10 @@ test('vectores APRS comunes (el mismo archivo que aprs-core)', () => {
     for (const par of esperado.split(' ')) {
       const i = par.indexOf('='), k = par.slice(0, i), quiere = par.slice(i + 1);
       if (NO_SE_LEE.has(k)) continue;
-      const v = lee(k);
+      let v = lee(k);
+      // Aquí el norte es 0 (en el aire y en aprs-core, 360), y una estación parada no lleva velocidad
+      if (k === 'course' && v === 0 && quiere === '360') v = 360;
+      if (k === 'speed' && v === undefined && quiere === '0') v = 0;
       const ok = quiere === '-' ? v === undefined : typeof v === 'number' ? Math.abs(v - Number(quiere)) <= (TOL[k] ?? 0) + 1e-9 : v === quiere;
       if (!ok) fallos.push(`${nombre}: ${k} = ${v}, se esperaba ${quiere}`);
     }

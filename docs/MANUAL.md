@@ -1,6 +1,6 @@
 # Manual de uso de S.A.T.-APRS+
 
-© 2026 Manuel - EA7JRS · versión de la consola: **v1.54.0**
+© 2026 Manuel - EA7JRS · versión de la consola: **v1.59.0**
 
 Las normas y reglamentos que contempla la consola están en [NORMAS.md](NORMAS.md). Este manual explica qué hace cada pantalla de la consola, cómo se usa y qué hace falta tener en marcha en el equipo para que muestre datos. La instalación está en el [README](../README.md#️-guía-de-instalación-desde-cero) y el funcionamiento interno en [ARQUITECTURA.md](ARQUITECTURA.md).
 
@@ -53,7 +53,8 @@ Los mensajes APRS, el correo de Winlink y los detalles de las estaciones del gru
   - **Ajustes**: Estación APRS (identidad, posición y baliza), Conectividad (todo lo que va por TCP / UDP) y Configuración (avisos, claves de servicios, sonido y archivos). Cada dato se cambia en un solo sitio.
   - **Sistema**: Equipo (estado y actualización), Pruebas y simulación.
 - **Barra de estado** (arriba): indicativo y las alertas de la estación, como «Emisión desactivada», «APRS-IS sin sesión», «RF sin Direwolf», «Posición fija» u «Hora sin sincronizar». Cada una indica dónde se arregla.
-- **Color**: automático (sigue la hora del sol), del sistema, claro, oscuro o **táctico** (ámbar, rojo, verde o azul) para operar de noche sin perder la visión nocturna.
+- **Botones de la barra**, en el mismo orden que en Navtex, Wefax y el rotor: estación, pantalla completa, configuración (con un punto ámbar si hay una versión nueva) y **Aspecto**.
+- **Aspecto**: Automático (sigue la salida y la puesta del sol, o un horario), Claro, Oscuro o **Nocturno**, con la paleta táctica en ámbar, rojo, verde o azul nocturno para operar de noche sin perder la visión nocturna; aparte, Emergencia. El modo «Sistema» ya no existe: quien lo tenía pasa a Automático.
 - Todas las horas de radio van en **UTC**.
 
 ---
@@ -181,8 +182,8 @@ Un mapa base (OpenStreetMap) con capas que se encienden y apagan; la elección s
 | :--- | :--- | :--- |
 | Estación | Su posición | gpsd o la posición fija |
 | Avisos | Sismos y zonas de aviso de AEMET; los que se difunden, resaltados | La cadena de avisos |
-| APRS | Estaciones oídas por radio y por APRS-IS, distinguidas | Direwolf (KISS) y APRS-IS |
-| AIS | Barcos | AIS-catcher o rtl_ais por UDP 10110 (o un servidor TCP) |
+| APRS | Estaciones oídas por radio y por APRS-IS, cada una con su símbolo APRS (el juego de aprs.fi) y un aro que dice por dónde llegó: verde por radio, violeta por APRS-IS; redondo la estación, cuadrado el objeto o ítem. El globo da el nombre del símbolo (tabla de WB2OSZ) | Direwolf (KISS) y APRS-IS |
+| AIS | Barcos con el color de su tipo: carga seca, petroleros y tanques, pasaje, pesca, servicio, recreo, offshore, militar y sin tipo. Cada tipo se enciende y se apaga aparte | AIS-catcher o rtl_ais por UDP 10110 (o un servidor TCP) |
 | ADS-B | Aeronaves | readsb o dump1090, puerto SBS 30003 |
 | Tráfico | Incidencias de la DGT | DGT (DATEX II) |
 

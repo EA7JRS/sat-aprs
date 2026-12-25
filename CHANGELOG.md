@@ -4,6 +4,8 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+## [v1.59.0] - 2026-12-25
+
 - **GPS en crudo** (`$GPRMC`, `$GPGGA`): además de la posición, la velocidad y el rumbo de RMC y la altitud de GGA, como los lee Dire Wolf. Salió de pasar el TNC Test CD de WA8LMF por el código de la RT-880G y comparar cada trama. `tests/datos/aprs.tsv` al día con `aprs-core` (71 casos; el hemisferio en minúsculas, que entra ahora en la norma común, aquí ya se leía).
 - **Reglas de configuración comunes** (`server/aprsReglas.ts`, la misma lógica que `aprs_rules.c` de `aprs-core`; `tests/datos/rules.tsv` es su mismo archivo de casos): passcode de APRS-IS, si un indicativo vale y qué pide una ruta de digipeaters (paradigma New-N).
   - **Un solo passcode**: la consola tenía dos funciones (la del servidor y otra en la pantalla del WX3in1). `EA7JRS -10`, con un espacio antes del guion, daba un passcode distinto en cada una.
@@ -41,6 +43,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 - **Aviso al instalar desde una sesión de root**: `tools/instalar.sh` dice que se instala con el usuario normal y `sudo`; el README también.
 - **Actualización desde la consola** (Sistema → Equipo), como en Navtex, Wefax, el rotor y el iGate: *Buscar actualización*, *Actualizar ahora*, aviso de versión nueva (punto ámbar en la rueda de la cabecera) y modo *Manual* / *Automática* con franja horaria (de serie 03:00 a 05:00). Solo el administrador. Sin privilegios: el usuario de servicio ejecuta `tools/actualizar.sh --sin-reiniciar` (opción nueva) y la consola termina para que systemd la arranque con la versión nueva. Probado: la agenda y la comprobación con un repositorio de pega, las rutas y la tarjeta en Chrome sin cabeza contra GitHub; **sin probar una actualización entera ni el reinicio por systemd**.
 - **Cabecera: los botones, en el mismo orden que en Navtex, Wefax y el rotor**: estación, pantalla completa, configuración y, después, los de aspecto (claro, emergencia, noche).
+- **Probado:** 245 pruebas, comprobación de tipos y compilación. Sin probar con tramas reales del aire, una actualización entera desde la consola ni el reinicio por systemd.
 
 ## [v1.58.0] - 2026-12-04
 - **Marítimo · receptores de Navtex al día.** La consola solo dejaba elegir SDRplay o RTL-SDR y no conocía lo que Navtex ha ganado desde su 1.8.0. Ahora se ajustan desde aquí el **KiwiSDR** como receptor (equipo, puerto y contraseña), el **muestreo del RTL-SDR** (1 008 000 muestras/s con filtro, o 252 000; Navtex 1.10.0) y la **ganancia del SDRplay** (paso de reducción de RF y ganancia de FI automática o fija; Navtex 1.11.0), junto a la toma de antena A / B / C del RSPdx y el RSPdx-R2 que ya estaba. El estado enseña la reducción que dice el equipo y, cuando no se puede abrir, **quién puede tenerlo** («SDRplay: puede tenerlo SDRconnect»). La ganancia del RTL-SDR enseña 10 dB de serie, como hace Navtex desde la 1.10.0.

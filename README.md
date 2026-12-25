@@ -20,13 +20,13 @@ Todo con datos reales. Lo que se usa para ensayar (sucesos de prueba) se ve en p
 
 S.A.T.-APRS+ forma parte del ecosistema [APRS LoRa+](https://ea7jrs.github.io/APRS-LoRa-Plus/) (tracker, app Android, Display, Rotor, plotter, pasarela NMEA 2000) y comparte con él fórmulas, órdenes y formatos.
 
-📘 **[Manual de uso](docs/MANUAL.md)** · 🏗️ [Arquitectura](docs/ARQUITECTURA.md) · ⚖️ [Normas y reglamentos](docs/NORMAS.md) · 📝 [Cambios por versión](CHANGELOG.md)
+📘 **[Manual de uso](docs/MANUAL.md)** · 🏗️ [Arquitectura](docs/ARQUITECTURA.md) · ⚖️ [Normas y reglamentos](docs/NORMAS.md) · 📝 [Cambios por versión](CHANGELOG.md) · 🏷️ [Notas de la v1.59.0](docs/releases/v1.59.0.md)
 
 > El autor no se hace responsable de un uso o una configuración incorrectos por parte del operador. Lo que emite la estación sale con **su** indicativo: lea [Seguridad de emisión](#-seguridad-de-emisión-léalo-antes-de-transmitir) antes de activar la transmisión.
 
 ---
 
-## 📌 Qué hace hoy (v1.54.0)
+## 📌 Qué hace hoy (v1.59.0)
 
 El 20-11-2026 se hizo la primera prueba en el equipo real (Intel NUC, Debian 13), con Internet y sin radio, GPS ni SDR conectados. La columna «Estado» distingue lo comprobado allí de lo que aún espera al hardware.
 
@@ -45,6 +45,10 @@ La consola se maneja desde una columna como la de la WebUI del rotor APRS LoRa+,
 | Medidores de calidad del aire más cercanos (Sensor.Community) | Operativo desde la v1.20.0; comprobado contra el servicio real en la estación de pruebas (20-11-2026) |
 | Boyas y estaciones costeras más cercanas (NOAA NDBC) | Operativo desde la v1.21.0; pendiente de validar en la estación |
 | Mapa con capas: estación, avisos, APRS (radio y APRS-IS), AIS, ADS-B y tráfico de la DGT | Operativo desde la v1.12.0 |
+| Mapa: cada estación APRS con su símbolo y su nombre (tabla de WB2OSZ); barcos AIS por tipo, con su color y su interruptor | Operativo desde la v1.59.0; sin probar con tráfico real |
+| Decodificador APRS como el de la app Android y el DM-32: Mic-E con estado y emergencia, `!DAO!`, telemetría base-91, altitud, GPS en crudo con velocidad, rumbo y altitud; vectores comunes de `aprs-core` | Operativo desde la v1.59.0; comprobado con los casos comunes de `aprs-core`, sin tramas reales del aire |
+| Actualización desde la consola (Sistema → Equipo), con aviso y modo automático con franja horaria | Operativo desde la v1.59.0; sin probar una actualización entera en el equipo |
+| aprsc a Internet y lo demás en la red local, con nginx (`tools/nginx/`) | Desde la v1.59.0; puesto en marcha a mano en el equipo de pruebas (12-12-2026) |
 | Circuito de onda corta con VOACAP: motor propio en este equipo (opcional, `tools/instalar-voacap.sh`) o pedido a [Wefax](https://github.com/EA7JRS/Wefax); y últimas cartas de radiofacsímil de Wefax | Nuevo en la v1.52.0; el motor, probado contra VOACAP real; **la pantalla y la ruta, sin probar con la consola en marcha** |
 | **KiwiSDR** (receptor de onda corta por la red): APRS de onda corta a 300 baudios, con un Direwolf que solo escucha, y propagación medida con las balizas NCDXF / IARU. Solo recibe; no sirve para VHF ni 433 MHz | Operativo desde la v1.53.0; probado contra un KiwiSDR de pega, **sin probar con uno de verdad** |
 | **HackRF One** (opcional): segundo receptor de APRS en FM de VHF o UHF (144,800, 432,500, la ISS), con un Direwolf que solo escucha. Solo recibe; no descodifica LoRa. Necesita el paquete `hackrf`. **Sin probar con un HackRF de verdad.** | Radio > Propagación |

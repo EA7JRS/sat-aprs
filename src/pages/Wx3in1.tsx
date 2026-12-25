@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Tarjeta } from '../components/shell/Etiquetas';
 import { customFetch } from '../utils/customFetch';
+import { comprobarIndicativo, passcodeAprs } from '../../server/aprsReglas';
 import { descargar } from '../utils/descargar';
 import { useAdminSession } from '../utils/session';
 import { haceCuanto } from '../utils/useAvisos';
@@ -54,14 +55,6 @@ const CELDA: Record<Celda, { texto: string; clase: string }> = {
 };
 const FILTROS: Array<[string, string]> = [['', 'Todo'], ['rf', 'RF'], ['digi', 'Digi'], ['aprsis', 'APRS-IS'], ['red', 'NTP / DNS'], ['otro', 'Otros']];
 const DEPURACION: Array<[string, string]> = [['rf', 'RF'], ['digi', 'Digipetidor'], ['aprsis', 'APRS-IS'], ['aprsis_messages', 'Mensajes APRS-IS'], ['ntp', 'NTP'], ['dns', 'DNS'], ['weatherstation', 'Estación meteo'], ['wunderground', 'WeatherUnderground'], ['telemetry', 'Telemetría'], ['ax25', 'AX.25 (mucho texto)']];
-
-/** Passcode APRS-IS de un indicativo (sin SSID). */
-function passcode(indicativo: string): number {
-  const c = indicativo.toUpperCase().split('-')[0].trim();
-  let h = 0x73e2;
-  for (let i = 0; i < c.length; i += 2) { h ^= c.charCodeAt(i) << 8; if (i + 1 < c.length) h ^= c.charCodeAt(i + 1); }
-  return h & 0x7fff;
-}
 
 function aBase64(buf: ArrayBuffer): string {
   let s = '';
@@ -319,7 +312,7 @@ export default function Wx3in1() {
               <label className="flex flex-col gap-1 text-xs text-slate-400 grow basis-40">Passcode APRS-IS de
                 <input className={campo} value={calcular} onChange={(e) => setCalcular(e.target.value.toUpperCase().slice(0, 9))} placeholder="EA7XXX" autoCapitalize="characters" />
               </label>
-              <span className="min-h-[44px] flex items-center font-mono text-lg text-slate-100" aria-live="polite">{/^[A-Z0-9]{3,6}(-\d{1,2})?$/.test(calcular) ? passcode(calcular) : '—'}</span>
+              <span className="min-h-[44px] flex items-center font-mono text-lg text-slate-100" aria-live="polite">{comprobarIndicativo(calcular, 'is') === 'ok' ? passcodeAprs(calcular) : '—'}</span>
             </div>
             <p className="text-[13px] text-slate-400">El archivo se carga en el equipo con «Read from file» y «Write config» del Configurador oficial (USB). Herramienta y manual v1.13: github.com/EA7JRS/wx3in1.</p>
           </Tarjeta>

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import net from 'net';
 import {
   DesentramadorKiss, EnlaceTracker, bytesLora, comprobarTracker, conflictosLora, debePasarAIs, leerEquipos, leerEstado,
-  saltosRuta, tiempoEnAireMs, type EstadoTracker,
+  tiempoEnAireMs, type EstadoTracker,
 } from '../server/radio/aprsLoraPlus';
 import { kissEncode } from '../server/aprs';
 
@@ -69,7 +69,12 @@ test('comprobación: lo que se ve desde fuera', () => {
   assert.deepEqual(ids({ digi: true, smart: false }), []);
   assert.deepEqual(ids({ kiss: { tcp: true, ble: true } }), ['kiss:aviso']);
   assert.deepEqual(ids({ mode: 3, f: 432300000 }), []);      // otros modos: no se mira el canal LoRa
-  assert.deepEqual(saltosRuta('wide1-1, WIDE2-2,EA7XXX'), { saltos: 4, nMax: 2 });
+  // la ruta, con la regla común: lo que no funciona es un error; WIDE1-1 fuera de sitio, una nota
+  assert.deepEqual(ids({ path: 'WIDE3-3' }), ['ruta:aviso']);
+  assert.deepEqual(ids({ path: 'RELAY,WIDE' }), ['ruta:error']);
+  assert.deepEqual(ids({ path: 'WIDE2-1,WIDE1-1' }), ['ruta:nota']);
+  assert.deepEqual(ids({ path: '' }), []);
+  assert.match(comprobarTracker(estado({ path: 'wide1-1, WIDE2-2,EA7XXX' }))[0].titulo, /pide 4 saltos/);
 });
 
 test('tiempo en el aire (Semtech) y bytes de una trama', () => {

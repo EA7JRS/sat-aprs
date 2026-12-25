@@ -15,6 +15,7 @@ import {
   Info, 
   Network
 } from 'lucide-react';
+import { comprobarIndicativo, comprobarRuta, explicarRuta } from '../../../server/aprsReglas';
 
 interface AprsValidatorProps {
   onInjectRaw?: (payload: string) => Promise<boolean>;
@@ -92,20 +93,19 @@ export default function AprsValidator({ onInjectRaw }: AprsValidatorProps) {
     
     // 1. CALLSIGN VALIDATION
     const cleanCall = callsign.trim().toUpperCase();
-    const callsignRegex = /^[A-Z0-9]{3,6}$/;
-    let callsignOk = true;
-    let callsignVal: 'valid' | 'warn' | 'invalid' = 'valid';
+    const veredicto = comprobarIndicativo(callsign, 'ax25');
+    const callsignOk = veredicto === 'ok' && !cleanCall.includes('-');
+    const callsignVal: 'valid' | 'warn' | 'invalid' = callsignOk ? 'valid' : 'invalid';
     let callsignText = 'Formato de indicativo ITU estándar de radioaficionado.';
 
-    if (!cleanCall) {
-      callsignOk = false;
-      callsignVal = 'invalid';
+    if (veredicto === 'empty') {
       callsignText = 'El campo del Indicativo (Callsign) no puede estar vacío.';
       currentScore -= 40;
-    } else if (!callsignRegex.test(cleanCall)) {
-      callsignOk = false;
-      callsignVal = 'invalid';
-      callsignText = 'Indicativo inválido. Debe tener entre 3 y 6 letras/números (ej. EA1URG, W3APL, G4BIP) sin símbolos ni SSID.';
+    } else if (veredicto === 'nocall') {
+      callsignText = 'NOCALL es el indicativo de plantilla: ponga el suyo.';
+      currentScore -= 40;
+    } else if (!callsignOk) {
+      callsignText = 'Indicativo inválido. Debe tener entre 3 y 6 letras/números, con al menos una letra y una cifra (ej. EA1URG, W3APL, G4BIP), sin símbolos ni SSID.';
       currentScore -= 30;
     }
 
@@ -133,81 +133,13 @@ export default function AprsValidator({ onInjectRaw }: AprsValidatorProps) {
       }
     }
 
-    // 3. PATH VALIDATION
-    const cleanPath = aprsPath.trim();
-    let pathOk = true;
-    let pathVal: 'valid' | 'warn' | 'invalid' = 'valid';
-    let pathText = 'Trayecto de digirepetidores recomendado por la IARU (New-N Paradigm).';
-
-    if (!cleanPath) {
-      pathOk = false;
-      pathVal = 'invalid';
-      pathText = 'La ruta APRS está vacía. Su paquete no llegará muy lejos de su antena sin digis.';
-      currentScore -= 20;
-    } else if (cleanPath.includes(' ')) {
-      pathOk = false;
-      pathVal = 'invalid';
-      pathText = 'La ruta APRS tiene espacios en blanco. Los espacios terminarán el encabezado AX.25 abruptamente, causando descartes.';
-      currentScore -= 35;
-    } else {
-      const items = cleanPath.split(',');
-      let deprecatedActive = false;
-      let tooManyHops = false;
-      let misconfiguredN = false;
-      let totalHops = 0;
-
-      // Check each comma-separated routing item
-      items.forEach(item => {
-        const itemUpper = item.toUpperCase();
-        
-        // Legacy path components (RELAY, WIDE (no SSID), TRACE)
-        const isLegacy = ['RELAY', 'WIDE', 'TRACE'].includes(itemUpper);
-        if (isLegacy) {
-          deprecatedActive = true;
-        }
-
-        // New-N checking (WIDEn-N, TRACEn-N)
-        const newNMatch = itemUpper.match(/^(WIDE|TRACE)([1-9])-([0-9])$/);
-        if (newNMatch) {
-          const limit = parseInt(newNMatch[2], 10);
-          const remaining = parseInt(newNMatch[3], 10);
-          
-          totalHops += remaining;
-
-          if (limit > 2) {
-            tooManyHops = true; // WIDE3 or higher
-          }
-          if (remaining > limit) {
-            misconfiguredN = true; // e.g. WIDE1-2
-          }
-        } else if (!isLegacy && itemUpper !== 'TCPIP' && itemUpper !== 'TCPIP*') {
-          // Custom local callsigns as digipeater hop is valid in some cases, so let's allow but count
-          totalHops += 1;
-        }
-      });
-
-      if (deprecatedActive) {
-        pathOk = false;
-        pathVal = 'invalid';
-        pathText = 'Peligro de inundación por ruta obsoleta (RELAY, WIDE sin-N). Prohibido por los estándares IARU modernos.';
-        currentScore -= 25;
-      } else if (tooManyHops) {
-        pathOk = false;
-        pathVal = 'warn';
-        pathText = 'Trayecto de alta dilatación (WIDE3-x, WIDE4-x). Genera bucles y congestión de red innecesaria.';
-        currentScore -= 15;
-      } else if (totalHops > 3) {
-        pathOk = false;
-        pathVal = 'warn';
-        pathText = `Lote excesivo: ${totalHops} saltos de propagación total. La IARU recomienda un máximo de 2 o 3 saltos simultáneos en redes de emergencia.`;
-        currentScore -= 15;
-      } else if (misconfiguredN) {
-        pathOk = false;
-        pathVal = 'warn';
-        pathText = 'Ruta con SSID inusual (ej. WIDE1-2): Los saltos restantes no deben exceder el límite inicial máximo del nodo.';
-        currentScore -= 8;
-      }
-    }
+    // 3. PATH VALIDATION — la regla común a todos los equipos (server/aprsReglas.ts, la de aprs-core)
+    const ruta = comprobarRuta(aprsPath, 'vhf');
+    const pathOk = ruta.nivel === 'ok' || ruta.nivel === 'note';
+    const pathVal: 'valid' | 'warn' | 'invalid' = ruta.nivel === 'bad' ? 'invalid' : ruta.nivel === 'warn' ? 'warn' : 'valid';
+    const pathText = explicarRuta(ruta, 'vhf');
+    if (ruta.nivel === 'bad') currentScore -= 25;
+    else if (ruta.nivel === 'warn') currentScore -= 15;
 
     // 4. SYMBOL VALIDATION
     let symbolOk = true;

@@ -4,6 +4,12 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- **Reglas de configuración comunes** (`server/aprsReglas.ts`, la misma lógica que `aprs_rules.c` de `aprs-core`; `tests/datos/rules.tsv` es su mismo archivo de casos): passcode de APRS-IS, si un indicativo vale y qué pide una ruta de digipeaters (paradigma New-N).
+  - **Un solo passcode**: la consola tenía dos funciones (la del servidor y otra en la pantalla del WX3in1). `EA7JRS -10`, con un espacio antes del guion, daba un passcode distinto en cada una.
+  - `ı` y `ſ` ya no pasan por I y S en un indicativo (JavaScript las convierte al poner mayúsculas).
+  - **Ajustes → Estación APRS**: debajo de la ruta sale lo que pide (saltos, o por qué no funciona: RELAY, WIDE, TRACE, WIDE2-0, WIDE1-2, elementos de APRS-IS…).
+  - **Tracker APRS LoRa+**: la ruta se comprueba con la regla común (2 saltos en LoRa); una ruta que no funciona es ya un error, y WIDE1-1 fuera del primer sitio, una nota.
+  - `tools/wx3cfg.py` 1.2.0 (de `EA7JRS/wx3in1`): comprueba las rutas de balizas, meteorología, telemetría y APRS-IS → RF, y los filtros de APRS-IS sin límite de distancia.
 - **Vectores APRS comunes** (`tests/datos/aprs.tsv`, el mismo archivo que `aprs-core`), y lo que no coincidía:
   - Los bytes de rumbo y velocidad de una posición comprimida se leen como altitud cuando el tipo lo dice; antes salía un rumbo y una velocidad falsos. En una estación meteorológica son el viento, no movimiento.
   - PHGR: la tasa cuenta solo con su barra; el analizador la muestra. `/A=` detrás de un PHG ya no ensucia el comentario.

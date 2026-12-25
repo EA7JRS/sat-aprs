@@ -40,6 +40,9 @@ Mic-E con velocidad dañada	S32UVT	`(_f!\x01Oj/	course=- speed=-
 Mic-E con la longitud dañada: tampoco latitud	S32UVT	`\x01fn"Oj/>	type=other lat=- lon=-
 Mensaje con número	APRS	:EA7JRS-9 :Hola{12	type=msg to=EA7JRS-9 text=Hola id=12
 Mensaje con acuse incluido	APRS	:EA7JRS-9 :Hola{AB}CD	type=msg id=AB ackid=CD
+Mensaje con llaves en el texto: no es un número	APRS	:EA7JRS-9 :llaves {raras} aqui	type=msg text=llaves_{raras}_aqui
+Mensaje con llaves en el texto y número	APRS	:EA7JRS-9 :llaves {raras} aqui{7	type=msg text=llaves_{raras}_aqui id=7
+Mensaje con más de cinco cifras tras la llave	APRS	:EA7JRS-9 :Hola{123456	type=msg text=Hola{123456
 Acuse	APRS	:EA7JRS-9 :ack12	type=ack id=12
 Acuse con respuesta	APRS	:EA7JRS-9 :ack12}AB	type=ack id=12
 Rechazo	APRS	:EA7JRS-9 :rejA1	type=rej id=A1

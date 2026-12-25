@@ -13,6 +13,7 @@
 // Direwolf, aprx y el WX3in1, y tiene otra banda para los avisos urgentes.
 import net from 'net';
 import { kissEncode } from '../aprs';
+import { comprobarRuta, explicarRuta } from '../aprsReglas';
 
 // ── Equipos ─────────────────────────────────────────────────────────────────
 export interface Equipo { equipo: string; puerto: number }
@@ -134,15 +135,6 @@ export const CANALES_R1 = [433.625, 433.65, 433.675, 433.7, 433.725, 433.75, 433
   438.025, 438.05, 438.075, 438.1, 438.125, 438.15, 438.175, 439.9125];
 export const LORA_APRS = { frecuencia: 433_775_000, sf: 12, bw: 125_000, cr: 5 };
 
-/** Saltos que pide una ruta: WIDEn-N pide N; cualquier otro alias o indicativo, uno. */
-export function saltosRuta(ruta: string): { saltos: number; nMax: number } {
-  let saltos = 0, nMax = 0;
-  for (const t of ruta.toUpperCase().split(',').map((s) => s.trim()).filter(Boolean)) {
-    const m = /^WIDE([1-7])-([0-7])$/.exec(t);
-    if (m) { saltos += Number(m[2]); nMax = Math.max(nMax, Number(m[1])); } else saltos += 1;
-  }
-  return { saltos, nMax };
-}
 
 export function comprobarTracker(e: EstadoTracker): Hallazgo[] {
   const out: Hallazgo[] = [];
@@ -159,9 +151,12 @@ export function comprobarTracker(e: EstadoTracker): Hallazgo[] {
       out.push({ id: 'parametros', nivel: 'nota', titulo: `SF${e.sf} / ${e.bw / 1000} kHz / CR 4/${e.cr} en 433,775 MHz`, texto: 'Solo lo decodifican las estaciones con los mismos parámetros. La red de 433,775 usa SF12, 125 kHz y CR 4/5.' });
     }
   }
-  const r = saltosRuta(e.ruta);
-  if (r.saltos > 2 || r.nMax > 2) {
-    out.push({ id: 'ruta', nivel: 'aviso', titulo: `La ruta ${e.ruta} pide ${r.saltos} saltos`, texto: 'En LoRa a un tracker le basta WIDE1-1: cada salto de más repite el paquete en un canal lento y compartido.' });
+  // La ruta, con la regla común a todos los equipos (aprsReglas.ts): en LoRa, hasta 2 saltos
+  const r = comprobarRuta(e.ruta, 'lora');
+  if (r.nivel !== 'ok') {
+    out.push({ id: 'ruta', nivel: r.nivel === 'bad' ? 'error' : r.nivel === 'warn' ? 'aviso' : 'nota',
+      titulo: r.nivel === 'bad' ? `La ruta ${e.ruta} no funciona` : r.motivo === 'over' ? `La ruta ${e.ruta} pide ${r.saltos} saltos` : `Ruta ${e.ruta}`,
+      texto: explicarRuta(r, 'lora') });
   }
   if (e.kissTcp && e.kissBle) {
     out.push({ id: 'kiss', nivel: 'aviso', titulo: 'KISS por Bluetooth y por WiFi a la vez', texto: 'Una aplicación en el móvil y esta consola pueden emitir las dos por el mismo tracker. Deje un solo enlace KISS para emitir.' });

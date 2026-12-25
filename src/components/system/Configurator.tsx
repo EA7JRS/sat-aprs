@@ -29,6 +29,7 @@ import FuentesAvisos from './FuentesAvisos';
 import StationProfile from './StationProfile';
 import StationWeather from './StationWeather';
 import { aprsPasscode as passcodeDe, splitCallsign } from '../../../server/aprs';
+import { comprobarRuta, explicarRuta } from '../../../server/aprsReglas';
 interface ConfigProps {
   config: TelemetryConfig;
   onSaveConfig: (updated: TelemetryConfig) => Promise<boolean>;
@@ -1164,6 +1165,12 @@ LOGDIR /var/log/direwolf
                             );
                           })}
                         </div>
+                        {(() => {
+                          // La regla común a todos los equipos (server/aprsReglas.ts, la de aprs-core)
+                          const v = comprobarRuta(aprsPath, 'vhf');
+                          const color = v.nivel === 'bad' ? 'text-red-400' : v.nivel === 'warn' ? 'text-amber-400' : v.nivel === 'note' ? 'text-sky-400' : 'text-emerald-400';
+                          return <p id="aprs-path-veredicto" role={v.nivel === 'bad' ? 'alert' : 'status'} className={`text-[11px] font-bold mt-1 ${color}`}>{explicarRuta(v, 'vhf')}</p>;
+                        })()}
                         <p className="text-[9px] text-slate-550 leading-relaxed mt-1">
                           Controla los saltos que darán los digipeaters. Para una estación móvil se recomienda <strong>WIDE1-1,WIDE2-1</strong> (2 saltos). Para estaciones fijas se puede usar una ruta menor para evitar saturar la red local.
                         </p>

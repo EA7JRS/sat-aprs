@@ -27,7 +27,7 @@ import secrets
 import string
 import sys
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'
 CFG_VERSION = 'v1.13'
 
 ERROR, WARN, INFO = 'error', 'warning', 'info'
@@ -108,6 +108,7 @@ MSG = {
     'call_default': ('El indicativo sigue siendo NOCALL: ponga su indicativo', 'Callsign is still NOCALL: set your callsign'),
     'call_short': ('Indicativo demasiado corto (p. ej. NOCALL-4)', 'Callsign too short (e.g. NOCALL-4)'),
     'call_long': ('Indicativo de más de 6 caracteres', 'Callsign longer than 6 characters'),
+    'call_form': ('No es un indicativo: necesita al menos una letra y una cifra', 'Not a callsign: it needs at least one letter and one digit'),
     'call_chars': ('El indicativo solo puede tener letras y números', 'Callsign may only contain letters and digits'),
     'lat': ('Latitud mal escrita (p. ej. 3723.10N, formato GGMM.mm)', 'Bad latitude syntax (e.g. 3723.10N, format DDMM.mm)'),
     'lon': ('Longitud mal escrita (p. ej. 00559.40W, formato GGGMM.mm)', 'Bad longitude syntax (e.g. 00559.40W, format DDDMM.mm)'),
@@ -125,8 +126,21 @@ MSG = {
     'beacon_gps_cond': ('Condición “{c}” pero ningún puerto RS-232 está en modo GPS', 'Condition “{c}” but no RS-232 port is set to GPS'),
     'beacon_rf_fast': ('Baliza por RF cada {n} min: para una estación fija lo habitual es 10 - 30 min',
                        'RF beacon every {n} min: 10 - 30 min is usual for a fixed station'),
-    'path_long': ('Ruta de la baliza {p}: más de 2 saltos satura la red', 'Beacon path {p}: more than 2 hops floods the network'),
+    'path_syntax': ('Ruta: “{e}” no es un indicativo ni un alias con SSID de 0 a 15', 'Path: “{e}” is not a callsign or an alias with an SSID from 0 to 15'),
+    'path_internet': ('Ruta: “{e}” es de APRS-IS, no de radio', 'Path: “{e}” belongs to APRS-IS, not to RF'),
+    'path_old': ('Ruta: “{e}” es del paradigma antiguo (RELAY, WIDE, TRACE); los digipetidores ya no lo repiten. Use WIDE2-1 o WIDE2-2',
+                 'Path: “{e}” is from the old paradigm (RELAY, WIDE, TRACE); digipeaters no longer repeat it. Use WIDE2-1 or WIDE2-2'),
+    'path_nohop': ('Ruta: “{e}” no pide ningún salto (falta el SSID, p. ej. WIDE2-1); nadie lo repetirá',
+                   'Path: “{e}” asks for no hop (the SSID is missing, e.g. WIDE2-1); nothing will repeat it'),
+    'path_nover': ('Ruta: en “{e}” el SSID es mayor que n; en WIDEn-N, N no puede pasar de n',
+                   'Path: in “{e}” the SSID is greater than n; in WIDEn-N, N cannot exceed n'),
+    'path_many': ('Ruta {p}: más de 8 digipetidores no caben en una trama', 'Path {p}: more than 8 digipeaters do not fit in a frame'),
+    'path_big': ('Ruta: “{e}” satura la red; hoy no se usa nada por encima de WIDE2-2', 'Path: “{e}” floods the network; nothing above WIDE2-2 is used today'),
+    'path_over': ('Ruta {p}: pide {n} saltos; más de 3 solo carga el canal de los demás', 'Path {p}: asks for {n} hops; more than 3 only loads the channel of others'),
+    'path_limit': ('Ruta {p}: 3 saltos, para sitios remotos; a una estación fija le basta WIDE2-1 o WIDE2-2', 'Path {p}: 3 hops, for remote places; WIDE2-1 or WIDE2-2 is enough for a fixed station'),
+    'path_wide1': ('Ruta {p}: WIDE1-1 solo funciona como primer elemento', 'Path {p}: WIDE1-1 only works as the first element'),
     'digi_wide_n': ('La regla {name}n-N acepta n hasta {n}; lo recomendado hoy es n≤2', 'Rule {name}n-N accepts n up to {n}; n≤2 is recommended today'),
+    'digi_old': ('La regla {name}n-N es del paradigma antiguo: hoy solo se repite WIDEn-N (y las rutas regionales)', 'Rule {name}n-N is from the old paradigm: only WIDEn-N (and regional paths) are repeated today'),
     'digi_lower': ('“n>=” mayor que “n<=”: la regla no acepta nada', '“n>=” greater than “n<=”: the rule matches nothing'),
     'digi_sp': ('Regla SPn-N (ruta estatal polaca) activa con un indicativo no polaco', 'SPn-N rule (Polish state path) active with a non-Polish callsign'),
     'digi_noarea': ('La regla no tiene ninguna zona marcada: no repetirá nada', 'Rule has no area selected: it will digipeat nothing'),
@@ -141,6 +155,8 @@ MSG = {
     'is_pass': ('Passcode APRS-IS incorrecto para {c}: debería ser {p}', 'Wrong APRS-IS passcode for {c}: it should be {p}'),
     'is_pass_ro': ('Passcode -1: conexión APRS-IS solo de recepción, el I-Gate no enviará nada', 'Passcode -1: receive-only APRS-IS login, the I-Gate will not send anything'),
     'is_filter_wide': ('Filtro APRS-IS muy amplio ({f}): puede llenar el canal de RF', 'Very wide APRS-IS filter ({f}): it can flood the RF channel'),
+    'is_filter_world': ('El filtro APRS-IS {f} no tiene límite de distancia: pide tráfico de todo el mundo para pasarlo a RF. Añada la distancia (p. ej. t/m/{c}/50) o use m/50',
+                        'APRS-IS filter {f} has no distance limit: it asks for traffic from the whole world to gate to RF. Add the distance (e.g. t/m/{c}/50) or use m/50'),
     'ntp_pl': ('Servidor NTP polaco con un indicativo no polaco: use {s}', 'Polish NTP server with a non-Polish callsign: use {s}'),
     'pass_default': ('Usuario/contraseña por defecto admin/admin: cámbielos', 'Default user/password admin/admin: change them'),
     'pass_weak': ('Contraseña de menos de 8 caracteres', 'Password shorter than 8 characters'),
@@ -172,17 +188,161 @@ def tr(key, lang, **kw):
 
 
 # ---------------------------------------------------------------------------
-# Small APRS helpers
+# APRS rules shared with the other EA7JRS programs. The reference is aprs_rules.c of EA7JRS/aprs-core (C); this is the
+# same logic, and tests/vectors/rules.tsv has the cases every version runs. Change them there first.
 # ---------------------------------------------------------------------------
+def _up(s):
+    """Capitals of a-z only: str.upper() also turns letters such as 'ı' and 'ſ' into I and S."""
+    return ''.join(chr(ord(c) - 32) if 'a' <= c <= 'z' else c for c in s)
+
+
+def _letter(c):
+    return 'A' <= c <= 'Z'
+
+
+def _digit(c):
+    return '0' <= c <= '9'
+
+
 def aprs_passcode(callsign):
-    """Standard APRS-IS passcode of a callsign (SSID is ignored)."""
-    call = callsign.upper().split('-')[0].strip()
+    """APRS-IS passcode of a callsign: no blanks around it, in capitals, up to the first '-' (no SSID)."""
+    call = _up(callsign.strip(' \t').split('-')[0].rstrip(' \t'))
     h = 0x73E2
-    for i in range(0, len(call), 2):
-        h ^= ord(call[i]) << 8
-        if i + 1 < len(call):
-            h ^= ord(call[i + 1])
+    for i, ch in enumerate(call):
+        h ^= (ord(ch) & 0xFF) << (0 if i & 1 else 8)
     return h & 0x7FFF
+
+
+def _ssid_ax25(s):
+    """An AX.25 SSID, 0 to 15 with no leading zero; -1 if it is not one."""
+    if len(s) == 1 and _digit(s):
+        return int(s)
+    if len(s) == 2 and s[0] == '1' and '0' <= s[1] <= '5':
+        return int(s)
+    return -1
+
+
+def aprs_call_check(callsign, ssid_kind='ax25'):
+    """ok, or the first that applies of: empty nocall chars short long form ssid. ssid_kind: 'ax25' (0-15) or
+    'is' (one or two letters or digits: an APRS-IS login)."""
+    s = _up(callsign.strip(' \t'))
+    base, dash, ssid = s.partition('-')
+    if not base:
+        return 'empty'
+    if base in ('NOCALL', 'N0CALL'):
+        return 'nocall'
+    if not all(_letter(c) or _digit(c) for c in base):
+        return 'chars'
+    if len(base) < 3:
+        return 'short'
+    if len(base) > 6:
+        return 'long'
+    if not any(_letter(c) for c in base) or not any(_digit(c) for c in base):
+        return 'form'
+    if not dash:
+        return 'ok'
+    if ssid_kind == 'ax25':
+        return 'ok' if _ssid_ax25(ssid) >= 0 else 'ssid'
+    return 'ok' if 1 <= len(ssid) <= 2 and all(_letter(c) or _digit(c) for c in ssid) else 'ssid'
+
+
+PATH_LEVEL = {'none': 'ok', 'limit': 'note', 'wide1': 'note', 'big': 'warn', 'over': 'warn', 'syntax': 'bad',
+              'internet': 'bad', 'old': 'bad', 'nohop': 'bad', 'nover': 'bad', 'many': 'bad'}
+_PATH_ORDER = ['ok', 'note', 'warn', 'bad']
+
+
+def _path_element(e):
+    """One element in capitals -> (reason, hops it asks for, whether it is WIDE1-N)."""
+    base, dash, ss = e.partition('-')
+    if not 1 <= len(base) <= 6 or not all(_letter(c) or _digit(c) for c in base):
+        return 'syntax', 1, False
+    ssid = 0
+    if dash:
+        ssid = _ssid_ax25(ss)
+        if ssid < 0:
+            return 'syntax', 1, False
+    if base in ('TCPIP', 'TCPXX') or (len(base) == 3 and base[:2] == 'QA' and _letter(base[2])):
+        return 'internet', 1, False
+    if base in ('NOGATE', 'RFONLY'):
+        return 'none', 0, False
+    if base in ('RELAY', 'WIDE', 'TRACE'):
+        return 'old', 1, False
+    # an alias and a digit, "WIDE2" or "SP3": the digit is n and the SSID the hops left, N
+    if not (len(base) >= 2 and '1' <= base[-1] <= '7' and all(_letter(c) for c in base[:-1])):
+        return 'none', 1, False
+    n = int(base[-1])
+    if base[:-1] == 'TRACE':
+        return 'old', 1, False
+    if base[:-1] != 'WIDE':
+        return 'none', ssid or 1, False
+    if not ssid:
+        return 'nohop', 0, n == 1
+    if ssid > n:
+        return 'nover', ssid, n == 1
+    return ('big' if n > 2 else 'none'), ssid, n == 1
+
+
+def aprs_path_check(path, medium='vhf'):
+    """What a digipeater path asks for (New-N paradigm) -> (level, reason, at, hops). level: ok, note, warn or bad.
+    reason: the first of that level, the elements in their order and then the path as a whole. at: the element it is
+    about, from 0, or None for the whole path. medium: 'vhf' takes up to 3 hops, 'lora' up to 2."""
+    limit = 2 if medium == 'lora' else 3
+    best = ['none', None]
+
+    def found(reason, at):
+        if _PATH_ORDER.index(PATH_LEVEL[reason]) > _PATH_ORDER.index(PATH_LEVEL[best[0]]):
+            best[0], best[1] = reason, at
+
+    count, hops, late = 0, 0, None
+    for e in path.split(','):
+        e = _up(e.strip(' \t'))
+        if not e:
+            continue
+        reason, h, wide1 = _path_element(e)
+        found(reason, count)
+        if wide1 and count and late is None:
+            late = count
+        hops = min(hops + h, 99)
+        count += 1
+    if count > 8:
+        found('many', None)
+    if hops > limit:
+        found('over', None)
+    elif hops == limit and medium != 'lora':
+        found('limit', None)
+    if late is not None:
+        found('wide1', late)
+    level = PATH_LEVEL[best[0]]
+    return level, best[0], best[1], 0 if level == 'bad' else hops
+
+
+def aprs_is_filter_reach(text):
+    """An APRS-IS server filter (aprs-is.net/javAPRSFilter.aspx) -> (largest distance asked for in km, or 0;
+    the terms that have no distance limit and bring a lot from the whole world)."""
+    km, world = 0, []
+    for term in text.split():
+        f = term.split('/')
+        kind = f[0]
+        dist = None
+        if kind in ('m',) and len(f) >= 2:
+            dist = f[1]
+        elif kind == 'r' and len(f) >= 4:
+            dist = f[3]
+        elif kind == 'f' and len(f) >= 3:
+            dist = f[2]
+        elif kind == 't':
+            if len(f) >= 4:
+                dist = f[3]
+            else:
+                world.append(term)
+        elif kind in ('s', 'u'):
+            world.append(term)
+        if dist is not None:
+            try:
+                km = max(km, int(float(dist)))
+            except ValueError:
+                pass
+    return km, world
 
 
 POLISH = re.compile(r'^(SP|SQ|SN|SO|SR|3Z|HF)\d', re.I)
@@ -256,7 +416,8 @@ class Cfg:
 
     def __init__(self, path):
         self.path = path
-        raw = open(path, 'rb').read()
+        with open(path, 'rb') as f:
+            raw = f.read()
         self.text = raw.decode(self.ENC)
         self.eol = '\r\n' if '\r\n' in self.text else '\n'
         self.lines = self.text.split(self.eol)
@@ -382,7 +543,25 @@ class Checker:
                              self.c.get('ExternalDevices', 'Serial2_mode'))
 
     def callsign(self):
-        return (self.c.get('Radio', 'Callsign') or '').strip().upper()
+        return _up((self.c.get('Radio', 'Callsign') or '').strip())
+
+    def path(self, sec, parts, key):
+        """A path made of (name key, SSID key) pairs, checked with the rules common to all our programs."""
+        elems = []
+        for nk, sk in parts:
+            name = (self.c.get(sec, nk) or '').strip()
+            ssid = (self.c.get(sec, sk) or '').strip()
+            if name:
+                elems.append(name if ssid in ('', '0') else '%s-%s' % (name, ssid))
+        text = ','.join(elems)
+        level, reason, at, hops = aprs_path_check(text, 'vhf')
+        if level == 'ok':
+            return
+        self.add({'bad': ERROR, 'warn': WARN, 'note': INFO}[level], sec, key, 'path_' + reason,
+                 p=_up(text), e=_up(elems[at]) if at is not None else '', n=hops)
+        if at is not None and len(elems) > 1:           # which path it was in
+            lv, sc, k, t = self.items[-1]
+            self.items[-1] = (lv, sc, k, '%s (%s)' % (t, _up(text)))
 
     # -- checks ----------------------------------------------------------
     def run(self):
@@ -410,14 +589,9 @@ class Checker:
 
     def radio(self):
         c, call = self.c, self.callsign()
-        if call in ('NOCALL', 'N0CALL', ''):
-            self.add(ERROR, 'Radio', 'Callsign', 'call_default')
-        elif len(call) < 3:
-            self.add(ERROR, 'Radio', 'Callsign', 'call_short')
-        elif len(call) > 6:
-            self.add(ERROR, 'Radio', 'Callsign', 'call_long')
-        elif not call.isalnum():
-            self.add(ERROR, 'Radio', 'Callsign', 'call_chars')
+        verdict = 'chars' if '-' in call else aprs_call_check(call)      # the SSID has its own field
+        if verdict != 'ok':
+            self.add(ERROR, 'Radio', 'Callsign', {'empty': 'call_default', 'nocall': 'call_default'}.get(verdict, 'call_' + verdict))
         self.ssid('Radio', 'SSID')
         lat, lon = c.get('Radio', 'Latitude'), c.get('Radio', 'Longitude')
         if not lat_ok(lat):
@@ -454,7 +628,9 @@ class Checker:
             active += 1
             if lo is not None and hi is not None and lo > hi:
                 self.add(ERROR, S, p + 'lower', 'digi_lower')
-            if name == 'WIDE' and hi is not None and hi > 2:
+            if name in ('RELAY', 'TRACE'):
+                self.add(WARN, S, p + 'name', 'digi_old', name=name)
+            elif hi is not None and 1 <= hi <= 7 and aprs_path_check('%s%d-%d' % (name, hi, hi))[1] == 'big':
                 self.add(WARN, S, p + 'higher', 'digi_wide_n', name=name, n=hi)
             if name == 'SP' and call not in ('', 'NOCALL') and not POLISH.match(call):
                 self.add(WARN, S, p + 'active', 'digi_sp')
@@ -513,11 +689,8 @@ class Checker:
                 self.add(WARN, S, b + 'msg', 'msg_gamma')
             if en in ('2', '3') and not self.gps_port():
                 self.add(WARN, S, b + 'enable', 'beacon_gps_cond', c=ITEMS['Beacon1_enable'][int(en)])
-            path = (c.get(S, b + 'path_string') or '').upper()
-            pssid = c.get(S, b + 'path_ssid') or ''
-            m = re.match(r'^WIDE([1-7])$', path)
-            if m and pssid.isdigit() and int(pssid) > 2:
-                self.add(WARN, S, b + 'path_ssid', 'path_long', p='%s-%s' % (path, pssid))
+            if rf:
+                self.path(S, [(b + 'path_string', b + 'path_ssid')], b + 'path_string')
             if rf and rf < 10 and c.get('PositionReports', 'ReportMode') != '1' and digi_on:
                 self.add(INFO, S, b + 'txrate_rf', 'beacon_rf_fast', n=rf)
 
@@ -530,6 +703,7 @@ class Checker:
             self.add(ERROR, S, 'Status', 'range', lo=0, hi=40)
         if c.get(S, 'ReportMode') != '1':
             return
+        self.path(S, [('Path%d' % i, 'SSID%d' % i) for i in (1, 2, 3)], 'Path1')
         if not self.gps_port():
             self.add(ERROR, S, 'ReportMode', 'sb_nogps')
         if c.get('ExternalDevices', 'Bluetooth_connected') == '1':
@@ -582,10 +756,16 @@ class Checker:
             if pw != str(want):
                 self.add(ERROR, S, 'Aprsis_pass', 'is_pass', c=login.split('-')[0], p=want)
         flt = (c.get(S, 'Aprsis_filter') or '').strip()
-        m = re.search(r'\b[mr]/[-\d.]*/?[-\d.]*/?(\d+)', flt)
-        if m and int(m.group(1)) > 150 and c.get('I-Gate', 'Aprsis_packet2rf') == '1':
-            self.add(WARN, S, 'Aprsis_filter', 'is_filter_wide', f=flt)
         G = 'I-Gate'
+        if c.get(G, 'Aprsis_packet2rf') == '1':
+            km, world = aprs_is_filter_reach(flt)
+            if world:
+                self.add(WARN, S, 'Aprsis_filter', 'is_filter_world', f=' '.join(world), c=call or 'EA7XXX')
+            elif km > 150:
+                self.add(WARN, S, 'Aprsis_filter', 'is_filter_wide', f=flt)
+            self.path(G, [('Aprsis_packet2rf_path', 'Aprsis_packet2rf_ssid')], 'Aprsis_packet2rf_path')
+        if c.get(G, 'Aprsis_msg2rf') == '1':
+            self.path(G, [('Aprsis_msg2rf_path', 'Aprsis_msg2rf_ssid')], 'Aprsis_msg2rf_path')
         self.int_of(G, 'Aprsis_heardtimeout', 1, 240)
         self.int_of(G, 'Rfheard_local_maxhops', 0, 8)
         self.int_of(G, 'Rfheard_local_timeout', 1, 240)
@@ -636,6 +816,9 @@ class Checker:
             self.add(ERROR, S, 'Tele_title', 'range', lo=0, hi=23)
         if c.get(S, 'Tele_enable') != '1':
             return
+        for pre in ('Teleparams', 'Teledata'):
+            if (c.get(S, pre + '_txrate_rf') or '0').strip() != '0':
+                self.path(S, [(pre + '_path_string', pre + '_path_ssid')], pre + '_path_string')
         for i in range(1, 6):
             p = 'Teleanalog%d_' % i
             try:
@@ -658,6 +841,8 @@ class Checker:
         com = self.text_checks(S, 'Weather_comment')
         if len(com) > 32:
             self.add(ERROR, S, 'Weather_comment', 'range', lo=0, hi=32)
+        if self.port_mode(1) and c.get(S, 'Weather_stationtype') != '0' and (c.get(S, 'Weather_txrate_rf') or '0').strip() != '0':
+            self.path(S, [('Weather_path_string', 'Weather_path_ssid')], 'Weather_path_string')
         W = 'WeatherUnderground'
         self.int_of(W, 'Normal_rate', 1, 240)
         self.int_of(W, 'Rapidfire_rate', 5, 60)

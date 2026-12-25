@@ -3,6 +3,7 @@
 //
 // S.A.T.-APRS+ · Primitivas del protocolo APRS / AX.25 / KISS para la consola.
 // Funciones puras (sin red ni estado) para poder probarlas de forma aislada.
+import { comprobarIndicativo, mayus, passcodeAprs, recorta } from './aprsReglas';
 
 /** Destino (TOCALL). «APZxxx» es el rango reservado a software experimental. */
 export const TOCALL = 'APZSAT';
@@ -32,7 +33,7 @@ export interface Tnc2Packet {
 
 export function splitCallsign(callsign: string | undefined | null): { base: string; ssid: number } | null {
   if (!callsign) return null;
-  const m = CALL_RE.exec(String(callsign).trim().toUpperCase());
+  const m = CALL_RE.exec(mayus(recorta(String(callsign))));
   if (!m) return null;
   return { base: m[1], ssid: m[2] ? parseInt(m[2], 10) : 0 };
 }
@@ -42,21 +43,13 @@ export function splitCallsign(callsign: string | undefined | null): { base: stri
  * al menos una letra y una cifra, SSID 0-15) y que no sea uno de plantilla.
  */
 export function isValidCallsign(callsign: string | undefined | null): boolean {
-  const parts = splitCallsign(callsign);
-  if (!parts) return false;
-  const { base } = parts;
-  if (base.length < 3 || PLACEHOLDER_CALLSIGNS.has(base)) return false;
-  return /[0-9]/.test(base) && /[A-Z]/.test(base);
+  if (comprobarIndicativo(String(callsign ?? ''), 'ax25') !== 'ok') return false;       // la regla común (aprsReglas.ts)
+  return !PLACEHOLDER_CALLSIGNS.has(splitCallsign(callsign)?.base ?? '');
 }
 
 /** Passcode de APRS-IS que corresponde al indicativo (se ignora el SSID). */
 export function aprsPasscode(callsign: string): number {
-  const base = String(callsign).trim().toUpperCase().split('-')[0];
-  let code = 0x73e2;
-  for (let i = 0; i < base.length; i++) {
-    code ^= base.charCodeAt(i) << (i % 2 === 0 ? 8 : 0);
-  }
-  return code & 0x7fff;
+  return passcodeAprs(callsign);
 }
 
 export function passcodeMatches(callsign: string, passcode: string | number | undefined | null): boolean {

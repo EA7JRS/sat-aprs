@@ -1,0 +1,131 @@
+# Reglas de configuracion del ecosistema. Un caso por linea, separado por tabuladores:
+#   que <TAB> modo <TAB> entrada <TAB> lo esperado
+# En la entrada, "_" es un espacio y "-" sola es el texto vacio. Mayusculas y minusculas dan lo mismo.
+#
+# passcode: el de APRS-IS para ese indicativo. Sin los espacios de alrededor y hasta el primer guion. Solo con letras
+#   inglesas y cifras: con otras, cada lenguaje guarda el texto a su manera y no hay un resultado comun.
+# Ojo al pasar a mayusculas: solo de la a a la z. Con las reglas de Unicode, "ı" y "ſ" se vuelven I y S.
+# call: si vale como indicativo de estacion. modo ax25: SSID de 0 a 15, sin cero delante. modo is: SSID de una o dos
+#   letras o cifras (usuario de APRS-IS y tramas de texto de LoRa). Lo esperado es lo primero que se cumpla, en este orden:
+#   empty nocall chars short long form ssid, y si nada, ok.
+# path: una ruta de digipeaters. modo vhf: hasta 3 saltos. modo lora: hasta 2. Lo esperado: nivel (ok note warn bad),
+#   y lo que se quiera comprobar de reason= (la primera de ese nivel; primero los elementos en su orden y luego la ruta entera),
+#   at= (el elemento, desde 0; "all" la ruta entera) y hops=.
+#   reason: limit wide1 | big over | syntax internet old nohop nover many
+passcode	-	N0CALL	13023
+passcode	-	NOCALL	12960
+passcode	-	EA7JRS	21434
+passcode	-	ea7jrs	21434
+passcode	-	EA7JRS-10	21434
+passcode	-	EA7JRS-WX	21434
+passcode	-	_ea7jrs-10_	21434
+passcode	-	EA7JRS_-10	21434
+passcode	-	EA7JR	21481
+passcode	-	EA7	419
+passcode	-	W1AW	25988
+passcode	-	SQ3PLX	24507
+passcode	-	DB0XYZ-10	24226
+passcode	-	-	29666
+passcode	-	-10	29666
+call	ax25	EA7JRS	ok
+call	ax25	ea7jrs-10	ok
+call	ax25	EA7JRS-0	ok
+call	ax25	EA7JRS-15	ok
+call	ax25	_EA7JRS-9_	ok
+call	ax25	W1AW	ok
+call	ax25	3Z1ABC	ok
+call	ax25	A1A	ok
+call	ax25	EA7JRS-16	ssid
+call	ax25	EA7JRS-07	ssid
+call	ax25	EA7JRS-	ssid
+call	ax25	EA7JRS-WX	ssid
+call	ax25	EA7JRS-1-2	ssid
+call	ax25	EA7JRS-100	ssid
+call	is	EA7JRS-WX	ok
+call	is	EA7JRS-10	ok
+call	is	EA7JRS-99	ok
+call	is	EA7JRS-07	ok
+call	is	ea7jrs-wx	ok
+call	is	EA7JRS-WXX	ssid
+call	is	EA7JRS-	ssid
+call	is	EA7JRS-W*	ssid
+call	ax25	-	empty
+call	ax25	-10	empty
+call	ax25	NOCALL	nocall
+call	ax25	N0CALL-7	nocall
+call	ax25	nocall	nocall
+call	is	NOCALL-99	nocall
+call	ax25	NOCALL1	long
+call	ax25	EA7JRS/P	chars
+call	ax25	EA7_JRS	chars
+call	ax25	EA7JRÑ	chars
+call	ax25	EA7JRſ	chars
+call	ax25	EA7ıAA	chars
+call	is	EA7JRS-ſ	ssid
+call	ax25	E1	short
+call	ax25	E/	chars
+call	ax25	EA7JRSX	long
+call	ax25	ABCDEF	form
+call	ax25	MYCALL	form
+call	ax25	123456	form
+call	ax25	ABC	form
+call	ax25	ABCDEFG-99	long
+call	ax25	ABCDEF-99	form
+path	vhf	-	ok hops=0 reason=none at=all
+path	lora	-	ok hops=0
+path	vhf	WIDE1-1	ok hops=1
+path	lora	WIDE1-1	ok hops=1
+path	vhf	WIDE1-1,WIDE2-1	ok hops=2
+path	lora	WIDE1-1,WIDE2-1	ok hops=2
+path	vhf	wide1-1,_wide2-1_	ok hops=2
+path	vhf	WIDE1-1,,WIDE2-1,	ok hops=2
+path	vhf	WIDE2-2	ok hops=2
+path	vhf	WIDE2-1	ok hops=1
+path	vhf	EA7XYZ-3	ok hops=1
+path	vhf	EA7XYZ-3,WIDE2-1	ok hops=2
+path	vhf	ARISS	ok hops=1
+path	vhf	WIDE2-1,NOGATE	ok hops=1
+path	lora	WIDE1-1,RFONLY	ok hops=1
+path	vhf	SP2-2	ok hops=2
+path	vhf	GATE1	ok hops=1
+path	vhf	WIDE1-1,WIDE2-2	note reason=limit at=all hops=3
+path	vhf	SP3-3	note reason=limit hops=3
+path	vhf	WIDE2-1,WIDE1-1	note reason=wide1 at=1 hops=2
+path	lora	EA7XYZ-3,WIDE1-1	note reason=wide1 at=1 hops=2
+path	vhf	WIDE2-2,WIDE1-1	note reason=limit at=all hops=3
+path	lora	WIDE1-1,WIDE2-2	warn reason=over at=all hops=3
+path	vhf	WIDE2-2,WIDE2-2	warn reason=over hops=4
+path	vhf	WIDE3-3	warn reason=big at=0 hops=3
+path	vhf	WIDE3-1	warn reason=big at=0 hops=1
+path	lora	WIDE3-1	warn reason=big hops=1
+path	vhf	WIDE1-1,WIDE7-7	warn reason=big at=1 hops=8
+path	vhf	SP7-7	warn reason=over at=all hops=7
+path	lora	WIDE2-1,WIDE2-1,WIDE1-1	warn reason=over at=all hops=3
+path	vhf	RELAY	bad reason=old at=0
+path	vhf	RELAY,WIDE	bad reason=old at=0
+path	vhf	WIDE1-1,WIDE	bad reason=old at=1
+path	vhf	WIDE-2	bad reason=old
+path	vhf	TRACE	bad reason=old
+path	vhf	TRACE3-3	bad reason=old
+path	lora	relay,wide2-1	bad reason=old at=0
+path	vhf	WIDE2	bad reason=nohop at=0
+path	vhf	WIDE2-0	bad reason=nohop
+path	vhf	WIDE1-1,WIDE2-0	bad reason=nohop at=1
+path	vhf	WIDE1-2	bad reason=nover at=0
+path	vhf	WIDE2-3	bad reason=nover
+path	vhf	WIDE3-3,WIDE2-7	bad reason=nover at=1
+path	vhf	WIDE1-1,TCPIP	bad reason=internet at=1
+path	vhf	TCPXX	bad reason=internet
+path	vhf	qAR,EA7XYZ	bad reason=internet at=0
+path	vhf	WIDE1-1*	bad reason=syntax at=0
+path	vhf	WIDE2-16	bad reason=syntax
+path	vhf	WIDE2-01	bad reason=syntax
+path	vhf	EA7XYZW-1	bad reason=syntax
+path	vhf	WIDE1_1	bad reason=syntax
+path	vhf	wıde1-1	bad reason=syntax
+path	vhf	WIDE1-1,EA7JRſ	bad reason=syntax at=1
+path	vhf	WIDE1-1;WIDE2-1	bad reason=syntax
+path	vhf	-1	bad reason=syntax
+path	vhf	EA7AAA,EA7AAB,EA7AAC,EA7AAD,EA7AAE,EA7AAF,EA7AAG,EA7AAH	warn reason=over hops=8
+path	vhf	EA7AAA,EA7AAB,EA7AAC,EA7AAD,EA7AAE,EA7AAF,EA7AAG,EA7AAH,EA7AAI	bad reason=many at=all
+path	vhf	NOGATE,NOGATE,NOGATE,NOGATE,NOGATE,NOGATE,NOGATE,NOGATE,NOGATE	bad reason=many at=all

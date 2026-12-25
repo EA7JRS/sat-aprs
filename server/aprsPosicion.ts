@@ -8,6 +8,8 @@
 // Funciones puras: sirven para situar en el mapa lo que se oye por RF o llega
 // de APRS-IS. No decide nada sobre retransmisión.
 
+import { phgRangeMiles } from './formulas/radio';
+
 export interface PosicionAprs {
   /** Estación que emite, o nombre del objeto/ítem. */
   nombre: string;
@@ -28,10 +30,34 @@ export interface PosicionAprs {
   altitudM?: number;
   /** Estado Mic-E legible (Off Duty…Emergency, Custom-n o Unknown), solo en tramas Mic-E. */
   estadoMicE?: string;
-  /** true si la estación declara emergencia (Mic-E código 000). */
+  /** true si la estación declara emergencia: Mic-E código 000 o la palabra «EMERGENCY» en el comentario. */
   emergencia?: boolean;
   /** Telemetría base-91 del comentario (APRS 1.2, «|ss…|»): secuencia, hasta 5 analógicos y los 8 bits digitales. */
   telemetria?: { seq: number; analog: number[]; bits?: number };
+  /** Extensión PHG / PHGR de una estación fija. */
+  phg?: Phg;
+}
+
+/** Potencia (W), altura sobre el terreno (pies), ganancia (dB), rumbo de la antena (null = omnidireccional) y alcance. */
+export interface Phg { potenciaW: number; alturaPies: number; gananciaDb: number; rumbo: number | null; alcanceKm: number; balizasHora?: number }
+
+/**
+ * «PHGphgd» tras el símbolo (APRS 1.0.1, cap. 7). El quinto carácter es la tasa de balizas por hora (0-9, A-Z) solo si
+ * le sigue «/»: es lo que distingue el PHGR (aprs.org/aprs12/probes.txt); sin barra, es el comienzo del comentario.
+ * La barra separadora se quita, salvo que sea la de «/A=».
+ */
+const RE_PHG = /^PHG(\d)([0-~])(\d)(\d)(?:([0-9A-Z])(?=\/))?(?:\/(?!A=-?\d))?/;
+const RE_CSE = /^\d{3}\/\d{3}/;
+
+function leerPhg(resto: string): Phg | undefined {
+  const m = RE_PHG.exec(resto.replace(RE_CSE, ''));
+  if (!m) return undefined;
+  const potenciaW = Number(m[1]) ** 2, alturaPies = 10 * 2 ** (m[2].charCodeAt(0) - 48), gananciaDb = Number(m[3]), d = Number(m[4]);
+  return {
+    potenciaW, alturaPies, gananciaDb, rumbo: d >= 1 && d <= 8 ? d * 45 : null,
+    alcanceKm: Math.min(20000, phgRangeMiles(potenciaW, alturaPies, gananciaDb) * 1.609344),
+    ...(m[5] ? { balizasHora: parseInt(m[5], 36) } : {}),
+  };
 }
 
 const enRango = (lat: number, lon: number) =>
@@ -39,10 +65,10 @@ const enRango = (lat: number, lon: number) =>
 
 function limpiarComentario(texto: string): string {
   return texto
-    .replace(/^\d{3}\/\d{3}/, '')            // rumbo/velocidad
-    .replace(/^PHG\d{4,5}\/?/, '')           // potencia-altura-ganancia (+ 5º dígito PHGR, balizas/hora)
+    .replace(RE_CSE, '')                     // rumbo/velocidad
+    .replace(RE_PHG, '')                     // potencia-altura-ganancia (y la tasa del PHGR)
     .replace(/^RNG\d{4}/, '')
-    .replace(/^DFS\d{4}\/?/, '')             // fuerza-altura-ganancia-directividad del omni DF (APRS 1.0.1)
+    .replace(/^DFS\d{4}(?:\/(?!A=-?\d))?/, '')             // fuerza-altura-ganancia-directividad del omni DF (APRS 1.0.1)
     .replace(/\/A=-?\d{5,6}/, '')            // altitud
     .replace(/\|[!-{]{4,}\|/, '')            // telemetría base91
     .replace(/![!-{ ]{3}!/, '')              // precisión extra (DAO)
@@ -105,6 +131,7 @@ function sinComprimir(t: string): Cruda | null {
   if (!m) return null;
   const a = m[1].replace(/ /g, '0');
   const b = m[4].replace(/ /g, '0');
+  if (Number(a.slice(2)) >= 60 || Number(b.slice(3)) >= 60) return null;
   let lat = parseInt(a.slice(0, 2), 10) + parseFloat(a.slice(2)) / 60;
   let lon = parseInt(b.slice(0, 3), 10) + parseFloat(b.slice(3)) / 60;
   if (m[2].toUpperCase() === 'S') lat = -lat;
@@ -126,7 +153,13 @@ function comprimida(t: string): Cruda | null {
   // Bytes «cs»: con c entre «!» y «z» son rumbo (×4°) y velocidad (1,08^s − 1 nudos)
   const c = t.charCodeAt(10) - 33;
   const v = t.charCodeAt(11) - 33;
-  const mov = t[10] !== ' ' && c >= 0 && c <= 89 && v >= 0 ? movimiento(c * 4, Math.pow(1.08, v) - 1) : {};
+  const tipo = t.charCodeAt(12) - 33;
+  // El byte de tipo dice qué son: con GGA (bits 3-4 = 10) llevan la altitud, 1,002^cs pies
+  if (t[10] !== ' ' && c >= 0 && c <= 90 && v >= 0 && v <= 90 && ((tipo >> 3) & 3) === 2) {
+    return { lat, lon, simbolo: t[0] + t[9], resto: t.slice(13), altitudM: Math.round(Math.pow(1.002, c * 91 + v) * PIE_M) };
+  }
+  // En una estación meteorológica («_») el rumbo y la velocidad son los del viento
+  const mov = t[9] !== '_' && t[10] !== ' ' && c >= 0 && c <= 89 && v >= 0 ? movimiento(c * 4, Math.pow(1.08, v) - 1) : {};
   return { lat, lon, simbolo: t[0] + t[9], resto: t.slice(13), ...mov };
 }
 
@@ -149,7 +182,10 @@ function micE(destino: string, info: string): Cruda | null {
   const mas100 = d[4] >= 'P' && d[4] <= 'Z';
   const oeste = d[5] >= 'P' && d[5] <= 'Z';
 
-  let grados = info.charCodeAt(1) - 28;
+  // Un byte fuera de lo que admite la norma es una trama dañada: no se sitúa
+  const [b1, b2, b3] = [1, 2, 3].map((i) => info.charCodeAt(i));
+  if (b1 < 38 || b1 > 127 || b2 < 38 || b2 > 97 || b3 < 28 || b3 > 127) return null;
+  let grados = b1 - 28;
   if (mas100) grados += 100;
   if (grados >= 180 && grados <= 189) grados -= 80;
   else if (grados >= 190 && grados <= 199) grados -= 190;
@@ -214,12 +250,15 @@ export function leerPosicionAprs(origen: string, destino: string, info: string, 
     const altFt = /\/A=(-?\d{5,6})/.exec(c.resto);
     const altitudM = c.altitudM !== undefined ? c.altitudM : altFt ? Math.round(parseInt(altFt[1], 10) * PIE_M) : undefined;
     const telemetria = leerTelemetriaBase91(c.resto);
+    const phg = leerPhg(c.resto);
     return {
       nombre, origen: emisor, clase, lat, lon, simbolo: c.simbolo, comentario: limpiarComentario(c.resto), baja,
       ...(c.rumbo !== undefined && c.velocidadKmh !== undefined ? { rumbo: c.rumbo, velocidadKmh: c.velocidadKmh } : {}),
       ...(altitudM !== undefined ? { altitudM } : {}),
-      ...(c.estadoMicE !== undefined ? { estadoMicE: c.estadoMicE, emergencia: c.emergencia } : {}),
+      ...(c.estadoMicE !== undefined ? { estadoMicE: c.estadoMicE, emergencia: c.emergencia || /\bEMERGENCY\b/.test(c.resto) } : {}),
+      ...(c.estadoMicE === undefined && /\bEMERGENCY\b/.test(c.resto) ? { emergencia: true } : {}),
       ...(telemetria ? { telemetria } : {}),
+      ...(phg ? { phg } : {}),
     };
   };
 
@@ -251,11 +290,28 @@ export function leerPosicionAprs(origen: string, destino: string, info: string, 
       return hecha(micE(destino.trim().toUpperCase(), info));
     case '}': {
       // Trama de terceros: }ORIGEN>DESTINO,RUTA:info
-      if (nivel > 1) return null;
+      if (nivel > 0) return null; // un solo nivel
       const m = /^\}([^>\s]+)>([^,:\s]+)[^:]*:([\s\S]+)$/.exec(info);
       return m ? leerPosicionAprs(m[1], m[2], m[3], nivel + 1) : null;
     }
+    case '$':
+      return hecha(nmea(info));
     default:
       return null;
   }
+}
+
+/** Trama GPS en crudo ($--RMC o $--GGA), solo con posición válida. No lleva símbolo: se dibuja como un punto. */
+function nmea(info: string): Cruda | null {
+  const f = info.split('*')[0].split(','), tipo = f[0].slice(3);
+  const i = tipo === 'RMC' ? 3 : tipo === 'GGA' ? 2 : 0;
+  if (!i) return null;
+  const estado = f[i === 3 ? 2 : 6];
+  if (!estado || estado === 'V' || estado === '0') return null; // sin posición fija
+  const grados = (t: string | undefined, n: number): number => {
+    if (!t || !new RegExp(`^\\d{${n + 2}}(\\.\\d+)?$`).test(t) || Number(t.slice(n)) >= 60) return NaN;
+    return Number(t.slice(0, n)) + Number(t.slice(n)) / 60;
+  };
+  const lat = grados(f[i], 2) * (f[i + 1] === 'S' ? -1 : 1), lon = grados(f[i + 2], 3) * (f[i + 3] === 'W' ? -1 : 1);
+  return enRango(lat, lon) ? { lat, lon, simbolo: '//', resto: '' } : null;
 }

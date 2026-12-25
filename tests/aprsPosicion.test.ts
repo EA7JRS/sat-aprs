@@ -162,6 +162,6 @@ test('altitud (/A= en pies) y PHGR / DFS fuera del comentario', () => {
   const a = leerPosicionAprs('EA7ZZZ', 'APRS', '!4903.50N/07201.75W-/A=001234Base')!;
   assert.equal(a.altitudM, Math.round(1234 * 0.3048));   // 376 m
   assert.equal(a.comentario, 'Base');
-  assert.equal(leerPosicionAprs('EA7ZZZ', 'APRS', '=3352.00S/15112.00E#PHG51324Digi')!.comentario, 'Digi');  // 5º dígito PHGR
+  assert.equal(leerPosicionAprs('EA7ZZZ', 'APRS', '=3352.00S/15112.00E#PHG51324/Digi')!.comentario, 'Digi');  // 5º carácter PHGR, con su barra
   assert.equal(leerPosicionAprs('EA7ZZZ', 'APRS', '=3352.00S/15112.00E#DFS2360Omni')!.comentario, 'Omni');
 });

@@ -19,6 +19,8 @@ export interface MensajeLeido {
   texto: string;
   /** Número de mensaje, si pide acuse. */
   id?: string;
+  /** Con el acuse incluido («{12}34», APRS 1.1): el mensaje nuestro que confirma. */
+  acuseDe?: string;
   /** «ack» o «rej» si la trama es un acuse; el número va en `id`. */
   acuse?: 'ack' | 'rej';
 }
@@ -33,13 +35,14 @@ export function leerMensajeAprs(info: string): MensajeLeido | null {
   const acuse = /^(ack|rej)([A-Za-z0-9]{1,5})(\}[A-Za-z0-9]{0,2})?$/i.exec(texto);
   if (acuse) return { para, texto: '', id: acuse[2], acuse: acuse[1].toLowerCase() as 'ack' | 'rej' };
   // Número de mensaje al final: «{12» o, con acuse encadenado, «{12}34»
-  let id: string | undefined;
-  const cola = /\{([A-Za-z0-9]{1,5})(\}[A-Za-z0-9]{0,2})?$/.exec(texto);
+  let id: string | undefined, acuseDe: string | undefined;
+  const cola = /\{([A-Za-z0-9]{1,5})(\}[A-Za-z0-9]{0,5})?$/.exec(texto);
   if (cola) {
     id = cola[1];
+    acuseDe = cola[2]?.slice(1) || undefined;
     texto = texto.slice(0, cola.index);
   }
-  return { para, texto: texto.trimEnd(), id };
+  return { para, texto: texto.trimEnd(), id, ...(acuseDe ? { acuseDe } : {}) };
 }
 
 /** Campo de información de un mensaje: destinatario a 9 caracteres y, si se da, número. */
@@ -99,6 +102,13 @@ export class Mensajeria {
   /** `indicativo` devuelve el de la estación en cada momento (puede cambiar en la configuración). */
   constructor(private indicativo: () => string) {}
 
+  private confirmar(de: string, id: string, estado: EstadoEnvio, ahora: number) {
+    const enviado = this.enviados.find((e) => e.id === id && e.para === de && e.estado === 'pendiente');
+    if (!enviado) return;
+    enviado.estado = estado;
+    enviado.acuseCuando = ahora;
+  }
+
   private soyYo(destino: string): boolean {
     return destino === this.indicativo().trim().toUpperCase();
   }
@@ -116,16 +126,13 @@ export class Mensajeria {
 
     if (m.acuse) {
       if (!this.soyYo(m.para) || !m.id) return null;
-      const enviado = this.enviados.find((e) => e.id === m.id && e.para === de && e.estado === 'pendiente');
-      if (enviado) {
-        enviado.estado = m.acuse === 'ack' ? 'recibido' : 'rechazado';
-        enviado.acuseCuando = ahora;
-      }
+      this.confirmar(de, m.id, m.acuse === 'ack' ? 'recibido' : 'rechazado', ahora);
       return null;
     }
     if (!esBoletin && !this.soyYo(m.para)) return null;
     if (de === this.indicativo().trim().toUpperCase()) return null; // eco de lo que emite la propia estación
     if (!m.texto && !m.id) return null;
+    if (m.acuseDe && !esBoletin) this.confirmar(de, m.acuseDe, 'recibido', ahora); // la respuesta ya confirma el nuestro
 
     const clave = esBoletin ? `${de}>${m.para}:${m.texto}` : `${de}:${m.id ?? m.texto}`;
     const previo = this.recibidos.find((r) => r.clave === clave && ahora - r.cuando < VENTANA_DUPLICADO_MS);

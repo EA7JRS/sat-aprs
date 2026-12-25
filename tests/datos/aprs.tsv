@@ -1,0 +1,65 @@
+# Vectores APRS del ecosistema. Un caso por linea, separado por tabuladores:
+#   nombre <TAB> destino <TAB> campo de informacion <TAB> lo esperado
+# En el campo de informacion, \xNN es un byte. Lo esperado son parejas clave=valor separadas por espacios; solo se
+# comprueban las que aparecen. En los textos, "_" es un espacio. "-" es "sin dato".
+# type: pos object item mice msg ack rej bulletin status wx telem other
+# lat, lon: grados (tolerancia 0,00002). course: grados. speed, wind, gust: km/h (tolerancia 1). alt: metros (tolerancia 1).
+# temp: grados C (0,1). press: hPa (0,1). rain: mm en la ultima hora (0,1). phgkm: alcance del PHG en km (1). tseq, ta1: numero y primer canal de telemetria.
+Posición simple	APRS	!4903.50N/07201.75W-Test	type=pos lat=49.05833 lon=-72.02917 sym=/- text=Test
+Posición con mensajería, S y E	APRS	=3352.00S/15112.00E-	type=pos lat=-33.86667 lon=151.20000 msgcap=1
+Posición con hora	APRS	@092345z4903.50N/07201.75W>088/036	type=pos lat=49.05833 course=88 speed=67 msgcap=1
+Rumbo, velocidad y altitud	APRS	!4903.50N/07201.75W>088/036/A=001234Base	course=88 speed=67 alt=376 text=Base
+Altitud negativa	APRS	!4903.50N/07201.75W-/A=-00100	alt=-30
+Ambigüedad de dos cifras	APRS	!4903.  N/07201.  W-	lat=49.05000 lon=-72.01667 amb=2
+Minutos imposibles	APRS	!4960.50N/07201.75W-	type=other
+DAO en cifras	APRS	!4903.50N/07201.75W-!W42!	lat=49.05840 lon=-72.02920 text=
+DAO en base 91	APRS	!4903.50N/07201.75W-!w{{!	lat=49.05849 lon=-72.02933
+Altitud y telemetría tras un comentario largo	APRS	!4903.50N/07201.75W-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/A=001234|"A&N|	alt=376 tseq=123 ta1=500
+Comprimida con rumbo y velocidad	APRS	=/5L!!<*e7>7P[	lat=49.50000 lon=-72.75000 course=88 speed=67
+Comprimida con altitud	APRS	=/5L!!<*e7OS]S	lat=49.50000 alt=3049
+Comprimida sin cs	APRS	=/5L!!<*e7> sT	lat=49.50000 course=- speed=-
+PHG de cuatro cifras	APRS	=3352.00S/15112.00E#PHG5132Digi	phgkm=13 text=Digi
+PHG con separador	APRS	=3352.00S/15112.00E#PHG5132/Digi	phgkm=13 text=Digi
+PHG y altitud	APRS	=3352.00S/15112.00E#PHG5132/A=001234Digi	phgkm=13 alt=376 text=Digi
+PHGR: tasa en cifra	APRS	=3352.00S/15112.00E#PHG51324/Digi	phgkm=13 text=Digi
+PHGR: tasa en letra	APRS	=3352.00S/15112.00E#PHG5132C/Digi	phgkm=13 text=Digi
+PHGR, separador y altitud	APRS	=3352.00S/15112.00E#PHG51324//A=001234Digi	phgkm=13 alt=376 text=Digi
+PHGR y altitud con una sola barra	APRS	=3352.00S/15112.00E#PHG51324/A=001234Digi	phgkm=13 alt=376 text=Digi
+PHG y texto que empieza por cifra: sin barra no hay tasa	APRS	=3352.00S/15112.00E#PHG51324Digi	phgkm=13 text=4Digi
+PHG y texto que empieza por cifra y espacio	APRS	=3352.00S/15112.00E#PHG51322 m band	phgkm=13 text=2_m_band
+PHG con altura mayor que 9	APRS	=3352.00S/15112.00E#PHG5:32/Digi	text=Digi
+Objeto vivo	APRS	;LEADER   *092345z4903.50N/07201.75W>088/036	type=object name=LEADER killed=0 course=88
+Objeto borrado	APRS	;LEADER   _092345z4903.50N/07201.75W>	type=object name=LEADER killed=1
+Ítem	APRS	)AID #2!4903.50N/07201.75WA	type=item name=AID_#2 sym=/A
+Mic-E Returning	S32UVT	`(_fn"Oj/	type=mice mice=Returning emergency=0 lat=33.42733 lon=-112.12900 course=251 speed=37 sym=/j
+Mic-E Emergency	332UVT	`(_fn"Oj/	mice=Emergency emergency=1 lat=33.42733
+Mic-E Custom-3	D32UVT	`(_fn"Oj/	mice=Custom-3 emergency=0
+Mic-E con bits mezclados	SD2UVT	`(_fn"Oj/	mice=Unknown emergency=0
+Mic-E con altitud	S32UVT	`(_fn"Oj/"4T}	alt=61
+Mic-E con velocidad dañada	S32UVT	`(_f!\x01Oj/	course=- speed=-
+Mic-E con la longitud dañada: tampoco latitud	S32UVT	`\x01fn"Oj/>	type=other lat=- lon=-
+Mensaje con número	APRS	:EA7JRS-9 :Hola{12	type=msg to=EA7JRS-9 text=Hola id=12
+Mensaje con acuse incluido	APRS	:EA7JRS-9 :Hola{AB}CD	type=msg id=AB ackid=CD
+Acuse	APRS	:EA7JRS-9 :ack12	type=ack id=12
+Acuse con respuesta	APRS	:EA7JRS-9 :ack12}AB	type=ack id=12
+Rechazo	APRS	:EA7JRS-9 :rejA1	type=rej id=A1
+Mensaje que empieza por ack	APRS	:EA7JRS-9 :acknowledged, thanks{12	type=msg text=acknowledged,_thanks id=12
+Mensaje que empieza por rej	APRS	:EA7JRS-9 :reject that plan	type=msg text=reject_that_plan
+Mensaje: ack y otra palabra	APRS	:EA7JRS-9 :ack all ok	type=msg text=ack_all_ok
+Boletín	APRS	:BLN1     :Reunion a las 20	type=bulletin to=BLN1 text=Reunion_a_las_20
+Meteorología completa	APRS	!4903.50N/07201.75W_220/004g005t077r000p000P000h50b09900	type=wx course=- speed=- wdir=220 wind=6 gust=8 temp=25.0 rain=0.0 hum=50 press=990.0
+Meteorología sin viento medido	APRS	!4903.50N/07201.75W_.../...g...t077h50b09900	type=wx wdir=- wind=- gust=- temp=25.0 hum=50 press=990.0
+Meteorología con blancos	APRS	!4903.50N/07201.75W_   /   g...t050	type=wx wdir=- wind=- temp=10.0
+Meteorología comprimida: el viento va en cs	APRS	=/5L!!<*e7_7P[g005t077h50b09900	type=wx course=- speed=- wdir=88 wind=67 temp=25.0
+Nieve: no es la velocidad del viento	APRS	!4903.50N/07201.75W_220/004g005t077s010h50	wdir=220 wind=6 hum=50
+Contador de lluvia en bruto	APRS	!4903.50N/07201.75W_220/004t077#123b10132	temp=25.0 press=1013.2
+Meteorología sin posición	APRS	_10090556c220s004g005t077h00b09900	type=wx lat=- wdir=220 wind=6 gust=8 hum=100
+Telemetría T#	APRS	T#005,199,000,255,073,123,01101001	type=telem tseq=5 ta1=199
+Telemetría en base 91	APRS	!4903.50N/07201.75W-|"A&N|	type=pos tseq=123 ta1=500 text=
+GPS válido	GPS	$GPRMC,063909,A,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52	type=pos lat=33.82384 lon=-117.00620
+GPS sin posición válida	GPS	$GPRMC,063909,V,3349.4302,N,11700.3721,W,43.022,89.3,291099,13.6,E*52	type=other
+GPS con latitud imposible	GPS	$GPGGA,102705,9957.9762,N,00029.3256,W,1,04,2.0,75.7,M,47.6,M,,*62	type=other
+Terceros	APRS	}EA7AAA>APRS,TCPIP,EA7BBB*:!4903.50N/07201.75W-Hola	type=pos src=EA7AAA text=Hola
+Terceros dentro de terceros: no se abre	APRS	}EA7AAA>APRS:}EA7BBB>APRS:!4903.50N/07201.75W-	type=other
+Estado	APRS	>092345zEn casa	type=status text=En_casa
+Emergencia escrita	APRS	!4903.50N/07201.75W-EMERGENCY	emergency=1

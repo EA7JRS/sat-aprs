@@ -4,6 +4,8 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- Documentación: `docs/NORMAS.md` añade las normas europeas de ETSI (EN 301 783, EN 300 065 y TS 102 900), con lo que dice cada una y por qué no se aplica a la consola o la aplica Navtex; el README las cita. Navtex 1.13.0 manda además las alarmas de avería `ALR` 004 y 006 por su salida NMEA 0183: la consola no las lee. Sin cambios de funcionamiento.
+
 ## [v1.59.0] - 2026-12-25
 
 - **GPS en crudo** (`$GPRMC`, `$GPGGA`): además de la posición, la velocidad y el rumbo de RMC y la altitud de GGA, como los lee Dire Wolf. Salió de pasar el TNC Test CD de WA8LMF por el código de la RT-880G y comparar cada trama. `tests/datos/aprs.tsv` al día con `aprs-core` (71 casos; el hemisferio en minúsculas, que entra ahora en la norma común, aquí ya se leía).

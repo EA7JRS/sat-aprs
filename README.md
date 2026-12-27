@@ -401,9 +401,10 @@ El detalle, con lo que se aplica de cada norma y lo que no, está en **[docs/NOR
 | :--- | :--- |
 | Emisión de radioaficionado | Reglamento de Radiocomunicaciones de la UIT (artículo 25); en España, Orden IET/1311/2013 |
 | APRS, APRS-IS y radiopaquete | APRS Protocol Reference 1.0.1, APRS-IS, AX.25 2.2 y KISS |
-| NAVTEX | UIT-R M.540-2, OMI MSC.508(105), Manual NAVTEX de 2023 e IEC 61097-6, a través del receptor [Navtex](https://github.com/EA7JRS/Navtex) |
+| NAVTEX | UIT-R M.540-2, OMI MSC.508(105), Manual NAVTEX de 2023, IEC 61097-6 y ETSI EN 300 065, a través del receptor [Navtex](https://github.com/EA7JRS/Navtex) |
 | AIS, NMEA 0183 y NMEA 2000 | UIT-R M.1371, IEC 61162-1, IEC 61162-3, ISO 11783-3 y 11783-5; los PGN, contrastados con CANboat |
 | Avisos oficiales | OASIS Common Alerting Protocol 1.2 (AEMET) |
+| Normas europeas de ETSI | EN 301 783 (emisoras de radioaficionado) y TS 102 900 (EU-Alert / ES-Alert): ninguna se aplica a la consola; el porqué, en [docs/NORMAS.md](docs/NORMAS.md#normas-europeas-de-etsi) |
 
 - **Identificación obligatoria**: todas las tramas llevan el indicativo de la estación, y el sistema se niega a transmitir si no es un indicativo válido.
 - **Sin cifrado**: las transmisiones van en claro, legibles por cualquier estación.

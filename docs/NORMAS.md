@@ -1,6 +1,6 @@
 # S.A.T.-APRS+ · Normas, especificaciones y reglamentos
 
-© 2026 Manuel - EA7JRS · versión de la consola: **v1.51.0** · ediciones comprobadas el 22 de noviembre de 2026 · [Manual](MANUAL.md) · [Arquitectura](ARQUITECTURA.md)
+© 2026 Manuel - EA7JRS · versión de la consola: **v1.59.0** · ediciones comprobadas el 22 de noviembre de 2026; las de ETSI, el 27 de diciembre de 2026 · [Manual](MANUAL.md) · [Arquitectura](ARQUITECTURA.md)
 
 Este documento dice qué normas y especificaciones contempla la consola, qué aplica de cada una y qué no.
 
@@ -14,11 +14,13 @@ Este documento dice qué normas y especificaciones contempla la consola, qué ap
 | APRS | APRS Protocol Reference 1.0.1 | Posiciones, objetos, boletines, mensajes con acuse, meteorología y telemetría |
 | APRS-IS | Especificación de APRS-IS (aprs-is.net) | Acceso con indicativo y passcode, ruta `TCPIP*`, construcción «q» del servidor |
 | Radiopaquete | AX.25 versión 2.2 y protocolo KISS | Tramas UI reales hacia Direwolf |
-| NAVTEX | UIT-R M.540-2, OMI MSC.508(105) (la vigente desde 2024), Manual NAVTEX de 2023, IEC 61097-6 | Lo aplica el receptor [Navtex](https://github.com/EA7JRS/Navtex); la consola lo respeta al recoger sus mensajes |
+| NAVTEX | UIT-R M.540-2, OMI MSC.508(105) (la vigente desde 2024), Manual NAVTEX de 2023, IEC 61097-6, ETSI EN 300 065 | Lo aplica el receptor [Navtex](https://github.com/EA7JRS/Navtex); la consola lo respeta al recoger sus mensajes |
 | AIS | UIT-R M.1371 | Lectura de los mensajes de posición y de datos estáticos; el mensaje 14 de texto de seguridad, dentro de NMEA 2000 |
 | NMEA 0183 | IEC 61162-1 | Sentencias `!AIVDM` / `!AIVDO` de entrada; la salida `NRX` es del receptor Navtex |
 | NMEA 2000 | IEC 61162-3; ISO 11783-3 y 11783-5 | Reclamación de dirección, transporte rápido y nueve PGN, contrastados con CANboat |
 | Avisos oficiales | OASIS Common Alerting Protocol 1.2 | Lectura de los avisos de AEMET: nivel, fenómeno, vigencia y zona |
+| Equipos de radioaficionado | ETSI EN 301 783 V2.1.1 | No se aplica a la consola, que es un programa: es la norma de la emisora comercial que se le conecte. [Ver apartado](#normas-europeas-de-etsi) |
+| Alertas a la población | ETSI TS 102 900 V1.4.1 (EU-Alert; en España, ES-Alert) | Ninguna: esas alertas solo llegan por difusión celular a los móviles y la consola no las recibe |
 | Licencia | GNU GPL versión 3 o posterior | Todo el código propio |
 
 ## Emisión: reglamentos de radioaficionado
@@ -84,6 +86,16 @@ Las reglas de un receptor NAVTEX las aplica el programa Navtex; están detallada
 
 Las demás fuentes (IGN, EMSC, USGS, NOAA, NASA FIRMS, Copernicus…) se leen en el formato que publica cada una; sus condiciones de uso están en el [manual](MANUAL.md).
 
+## Normas europeas de ETSI
+
+Contrastadas con la consola el 27 de diciembre de 2026.
+
+| Norma | De qué trata | Con la consola |
+| :--- | :--- | :--- |
+| EN 301 783 V2.1.1 (enero de 2016), «Commercially available amateur radio equipment» | Norma armonizada de la Directiva 2014/53/UE para las emisoras de radioaficionado que se venden: potencia, emisiones no deseadas en emisión y en espera (por ejemplo −57 dBm de 0,15 a 1000 MHz en espera), sensibilidad y selectividad del receptor | **No se aplica a la consola.** La consola no genera radiofrecuencia: pasa tramas AX.25 a Direwolf, y la señal la hace la emisora. Lo que mide esta norma depende de la emisora, de su ajuste de desviación y de la antena. Una emisora de venta debe cumplirla; un equipo hecho por el propio radioaficionado queda fuera de su alcance, que es el equipo comercial. La norma no trata de programas |
+| EN 300 065 V2.1.2 (junio de 2016), receptores NAVTEX | Norma armonizada de los receptores NAVTEX | La aplica el receptor [Navtex](https://github.com/EA7JRS/Navtex), con su contraste apartado por apartado en su [documento de normas](https://github.com/EA7JRS/Navtex/blob/main/docs/NORMAS.md#norma-europea-etsi-en-300-065), donde consta también lo que no cumple. La consola no añade nada que la norma pida |
+| TS 102 900 V1.4.1 (junio de 2023), EU-Alert | Especificación del aviso público europeo por difusión celular (*cell broadcast*). Cada país lo llama con su código: en España, ES-Alert. Define cuatro niveles; el primero no se puede desactivar en el móvil | **No se aplica.** La especificación solo describe la entrega por difusión celular a los teléfonos; no hay fuente pública de datos de la que la consola pueda leer esos avisos. Por eso la consola dice que no sustituye a ES-Alert y que los avisos de Protección Civil no tienen fuente |
+
 ## Lo que no se aplica o no se cumple
 
 - **Homologación.** La consola no está ensayada ni aprobada como equipo marino ni como sistema de alerta pública.
@@ -94,7 +106,7 @@ Las demás fuentes (IGN, EMSC, USGS, NOAA, NASA FIRMS, Copernicus…) se leen en
 
 ## Ediciones vigentes
 
-Comprobado el 22 de noviembre de 2026:
+Comprobado el 22 de noviembre de 2026 (las de ETSI, el 27 de diciembre de 2026):
 
 | Norma | Edición vigente | Observaciones |
 | :--- | :--- | :--- |
@@ -107,6 +119,9 @@ Comprobado el 22 de noviembre de 2026:
 | IEC 61162-1 | Edición 6 | No se ha leído |
 | APRS Protocol Reference | 1.0.1, con los añadidos 1.1 y 1.2 publicados después en aprs.org | La consola sigue la 1.0.1 |
 | OASIS CAP | 1.2 | Es la que publica AEMET |
+| ETSI EN 301 783 | V2.1.1 (2016-01), armonizada con la Directiva 2014/53/UE; sustituye a las partes 1 y 2 de 2010 | Leída |
+| ETSI EN 300 065 | V2.1.2 (2016-06) | Leída; contraste en Navtex |
+| ETSI TS 102 900 | V1.4.1 (2023-06) | Leída la V1.3.1 (2019); la V1.4.1 no se ha podido abrir |
 
 Las demás (UIT-R M.1371, IEC 61162-3, ISO 11783, AX.25) no se han comprobado: se citan sin número de edición.
 
@@ -120,5 +135,6 @@ Las demás (UIT-R M.1371, IEC 61162-3, ISO 11783, AX.25) no se han comprobado: s
 - España: [Resolución de 29 de julio de 2026](https://www.boe.es/boe/dias/2026/08/10/pdfs/BOE-A-2026-17504.pdf), sobre distintivos de llamada con sufijo de una letra.
 - UIT-R M.1371; IEC 61162-1 y 61162-3; ISO 11783-3 y 11783-5; [CANboat](https://canboat.github.io/canboat/).
 - OASIS, Common Alerting Protocol 1.2.
+- ETSI: [EN 301 783 V2.1.1](https://www.etsi.org/deliver/etsi_en/301700_301799/301783/02.01.01_60/en_301783v020101p.pdf); [EN 300 065 V2.1.2](https://www.etsi.org/deliver/etsi_en/300001_300099/300065/02.01.02_60/en_300065v020102p.pdf); [TS 102 900 V1.3.1](https://www.etsi.org/deliver/etsi_ts/102900_102999/102900/01.03.01_60/ts_102900v010301p.pdf). Catálogo en [etsi.org/deliver](https://www.etsi.org/deliver/).
 
-De estos documentos, para este trabajo se han leído los de NAVTEX (22 de noviembre de 2026). Los demás se citan por lo que el código aplica de ellos; los números de artículo del Reglamento de Radiocomunicaciones y los de las normas de pago (UIT-R M.1371, IEC, ISO) no se han contrastado con su texto. Si encuentra una diferencia entre este documento, la consola y una norma, vale la norma: abra una incidencia en el repositorio.
+De estos documentos, para este trabajo se han leído los de NAVTEX (22 de noviembre de 2026) y los de ETSI (27 de diciembre de 2026). Los demás se citan por lo que el código aplica de ellos; los números de artículo del Reglamento de Radiocomunicaciones y los de las normas de pago (UIT-R M.1371, IEC, ISO) no se han contrastado con su texto. Si encuentra una diferencia entre este documento, la consola y una norma, vale la norma: abra una incidencia en el repositorio.

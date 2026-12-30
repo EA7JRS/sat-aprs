@@ -6,12 +6,37 @@
 // El sonido del KiwiSDR se entrega por la entrada estándar a un segundo Direwolf, que solo escucha: no tiene
 // PTT ni salida de sonido, así que no puede emitir. Sus tramas salen por un puerto KISS propio.
 //
-// Frecuencias habituales: 10 147,6 kHz en banda lateral superior (30 m) y 14 105 kHz en la inferior (20 m),
-// con tonos de 1600 y 1800 Hz.
+// Frecuencias habituales: 10 147,6 kHz en banda lateral superior (30 m, el canal principal) y 14 099,6 kHz en USB
+// (= 14 103 en inferior) (20 m), con tonos de 1600 y 1800 Hz.
 
 export interface AjustesAprsHf { khz: number; banda: 'usb' | 'lsb'; puertoKiss: number }
 
 export const APRS_HF_DE_SERIE: AjustesAprsHf = { khz: 10147.6, banda: 'usb', puertoKiss: 8011 };
+
+// Plan de canales de HF APRS del ecosistema (aprs-core docs/HF_APRS.md): dial en kHz, banda lateral superior.
+// 30 m es el canal principal; 40/20 m establecidos; 17-10 m experimentales. El dial cambia con los tonos; el
+// centro de RF es fijo por banda (centroAprsHf / centroHfAprsHz).
+export interface CanalHfAprs { banda: string; khz: number; estandar: boolean }
+export const BANDAS_HF_APRS: CanalHfAprs[] = [
+  { banda: '40 m', khz: 7047.6, estandar: true },
+  { banda: '30 m', khz: 10147.6, estandar: true },
+  { banda: '20 m', khz: 14099.6, estandar: true },   // = 14 103 en LSB
+  { banda: '17 m', khz: 18104.3, estandar: false },
+  { banda: '15 m', khz: 21104.3, estandar: false },
+  { banda: '12 m', khz: 24924.3, estandar: false },
+  { banda: '10 m', khz: 28118.3, estandar: false },
+];
+
+// Relación dial<->centro con el par de tonos (Hz), idéntica a aprs-core (hf_aprs): dial = centro - media(tonos) en USB.
+export const TONO_BAJO = 1600, TONO_ALTO = 1800;
+export function dialHfAprsHz(centroHz: number, toneLow = TONO_BAJO, toneHigh = TONO_ALTO, usb = true): number {
+  const m = Math.floor((toneLow + toneHigh) / 2);
+  return usb ? centroHz - m : centroHz + m;
+}
+export function centroHfAprsHz(dialHz: number, toneLow = TONO_BAJO, toneHigh = TONO_ALTO, usb = true): number {
+  const m = Math.floor((toneLow + toneHigh) / 2);
+  return usb ? dialHz + m : dialHz - m;
+}
 
 /** La configuración del Direwolf que escucha: sonido por la entrada estándar, sin emisión, KISS en su propio puerto. */
 export function confDirewolfHf(indicativo: string, ritmo: number, puertoKiss: number): string {

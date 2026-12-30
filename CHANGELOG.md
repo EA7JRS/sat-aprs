@@ -4,6 +4,7 @@ Historial de versiones de la consola S.A.T.-APRS+.
 
 ## Sin publicar
 
+- APRS en HF: `server/radio/aprsHf.ts` añade el plan de canales del ecosistema (`BANDAS_HF_APRS`: 40/30/20 m establecidos, 17-10 m experimentales) y las funciones dial↔centro con el par de tonos (`dialHfAprsHz` / `centroHfAprsHz`), iguales que `hf_aprs` de `aprs-core`; `tests/datos/hf_aprs.tsv` es su mismo archivo de vectores (`tests/hfAprs.test.ts`). Corregido el comentario del 20 m (14 099,6 USB = 14 103 LSB, antes 14 105). Sin cambios de funcionamiento.
 - Documentación: `docs/NORMAS.md` añade las normas europeas de ETSI (EN 301 783, EN 300 065 y TS 102 900), con lo que dice cada una y por qué no se aplica a la consola o la aplica Navtex; el README las cita. Navtex 1.13.0 manda además las alarmas de avería `ALR` 004 y 006 por su salida NMEA 0183: la consola no las lee. Sin cambios de funcionamiento.
 
 ## [v1.59.0] - 2026-12-25

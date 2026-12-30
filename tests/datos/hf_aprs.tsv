@@ -1,0 +1,24 @@
+# HF APRS: la frecuencia de dial (portadora suprimida) a partir del centro de RF y el par de tonos.
+#   dial = centro - (tono_bajo + tono_alto) / 2   en USB
+#   dial = centro + (tono_bajo + tono_alto) / 2   en LSB
+# El centro de RF es fijo por banda; el dial cambia con los tonos del TNC. Un caso por linea, en Hz:
+#   centro_hz <TAB> tono_bajo <TAB> tono_alto <TAB> usb(1/0) <TAB> dial_hz_esperado
+#
+# 30 m (canal principal), tonos 1600/1800 -> dial 10.1476 MHz USB
+10149300	1600	1800	1	10147600
+# 30 m con tonos 2100/2300 (mismo centro, otro dial)
+10149300	2100	2300	1	10147100
+# 20 m (dial 14.0996 USB = 14.103 LSB)
+14101300	1600	1800	1	14099600
+# 40 m (sobre todo Europa, junto al RPR)
+7049300	1600	1800	1	7047600
+# 17 m (experimental)
+18106000	1600	1800	1	18104300
+# 15 m (experimental)
+21106000	1600	1800	1	21104300
+# 12 m (experimental)
+24926000	1600	1800	1	24924300
+# 10 m (experimental)
+28120000	1600	1800	1	28118300
+# 30 m en LSB: el dial queda por encima del centro
+10149300	1600	1800	0	10151000
